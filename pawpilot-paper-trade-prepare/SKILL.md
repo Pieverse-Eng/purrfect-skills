@@ -2,7 +2,7 @@
 name: pawpilot-paper-trade-prepare
 description: Use to prepare a Paper order card.
 metadata:
-  version: 3.1.2
+  version: 3.1.3
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_paper_trade_prepare]
@@ -15,17 +15,38 @@ Report draft expiry with the returned timezone/offset, or explicitly convert usi
 the provided context.timezone and label the zone; a UTC clock must not be stated
 as an unlabelled local deadline.
 
-1. Collect the intended Paper target and entered order intent. Target fields identify
-   venue/product/symbol or stored market/account references; the current page is a hint.
+1. Set `target.mode` for this order from the meaning of the user's request or their
+   answer to the mode question. A request to use simulated funds means `"paper"`
+   in any language. If the user chose real funds, pass `"live"` for the Live preview.
+   If the mode is missing or conflicting, use native single-select Clarify with
+   `Paper 模拟盘` and `Live 实盘`, then pass the selected mode in the same task.
+   Neither the current page nor a request for a Review card selects an account mode.
+   Use the requested venue, product and symbol or an owned resource reference.
 2. Reuse known side, type, amount meaning, leverage, margin mode and protection. A bare
    "100 USDC" may mean margin or notional: ask once if conversation/draft does not settle
    it. For perps, never choose missing size, leverage or TP/SL levels for the user.
    Apply mechanical venue defaults only when the service returns them explicitly.
-3. Call `pawpilot_paper_trade_prepare({target, intent})` once. An intent may include
-   side buy/sell, type market/limit, sizing {kind: base_quantity|quote_notional|margin_budget,
-   amount: decimal string, asset}, risk {marginMode: cross|isolated, leverage: decimal string},
-   price, reduceOnly, postOnly, timeInForce and protection. Do not convert collateral to
-   quantity yourself; the service sizes and previews with the real Paper engine.
+3. Call `pawpilot_paper_trade_prepare({target, intent})` with the complete new order.
+   Always send `intent.side`, `intent.type` and `intent.sizing`. Size in base units
+   uses `base_quantity`, a stated notional uses `quote_notional`, and collateral
+   to commit uses `margin_budget`. Preserve the amount as a decimal string and
+   carry the stated leverage and margin mode in `intent.risk`.
+
+   For example, a user choosing Paper and requesting a Hyperliquid SOL/USDC
+   perpetual market sell of 0.5 SOL at 3x cross gives this tool input:
+
+   ```json
+   {
+     "target": {"mode":"paper","venue":"hyperliquid","product":"perp","symbol":"SOL/USDC"},
+     "intent": {"side":"sell","type":"market","sizing":{"kind":"base_quantity","amount":"0.5","asset":"SOL"},"risk":{"marginMode":"cross","leverage":"3"}}
+   }
+   ```
+
+   Use the actual user's terms for every order. Omit order expiry on a plain
+   immediate market order. Preserve an explicitly requested expiry for resting
+   protection. The service supplies the draft review deadline. Omit unrequested
+   protection, native type and speculative account references. The service sizes
+   and previews the order with the Paper engine.
    When the user edits an existing draft, pass
    `replaces:{actionId,version}` from that original successful receipt's `data.action`.
    Keep every unchanged field from the original intent and apply only the user's
@@ -40,7 +61,10 @@ as an unlabelled local deadline.
    history is not proof of its opening time or original margin budget. Do not omit risk, switch to
    isolated, change amount semantics, change a call ID, close a position or transfer
    money to make the operation succeed. A changed user decision becomes a new intent.
-   A blocked result with retrySameInput:false is settled: explain its reason and finish.
+   For a malformed input, correct the named field from the user's existing choice
+   and resend the complete corrected input once. If a material choice is missing,
+   ask for that choice. Never repeat a rejected input or vary unrelated fields.
+   For a business refusal with retrySameInput:false, explain its reason and finish.
    A facts call or status lookup cannot turn that failed preparation into a card.
    `PENDING_SETTLEMENT` or another funding code alone does not identify the cause,
    an old position or a previous close. State only the returned blocker and retry
