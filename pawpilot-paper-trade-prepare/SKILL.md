@@ -2,7 +2,7 @@
 name: pawpilot-paper-trade-prepare
 description: Use to prepare a Paper order card.
 metadata:
-  version: 3.1.3
+  version: 3.1.4
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_paper_trade_prepare]
@@ -42,12 +42,13 @@ as an unlabelled local deadline.
    }
    ```
 
+   For a reduce-only market or limit order, use this same order tool with `intent.reduceOnly: true`.
    Use the actual user's terms for every order. Omit order expiry on a plain
    immediate market order. Preserve an explicitly requested expiry for resting
    protection. The service supplies the draft review deadline. Omit unrequested
    protection, native type and speculative account references. The service sizes
    and previews the order with the Paper engine.
-   When the user edits an existing draft, pass
+   When the user edits an existing draft, call `pawpilot_paper_action_prepare` with the updated target and intent and pass
    `replaces:{actionId,version}` from that original successful receipt's `data.action`.
    Keep every unchanged field from the original intent and apply only the user's
    changes. Never select the draft by ticker/market or infer its version from a
@@ -127,9 +128,11 @@ concise user-facing text, even when tool work completed.
 
 ## Other Paper lifecycle drafts
 
-This same native proxy accepts exactly one of intent (new place_order/reduceOnly) or action. For an existing order use target.resource {kind:"order",ref:<owned order reference>}; the host resolves its original account and market. Do not ask the user to switch charts. Supported typed actions are amend_order, cancel_order, cancel_all, position_protection, transfer, claim and legacy explain. Read native schemas and original order/position versions; preserve all financial fields. Use action.request.expectedVersion where required. cancel_all's accountIds must be the intended owned set. Transfer/claim do not need a market or side. All financial actions still produce a draft for independent manual review, including claiming simulated funds. explain is nonexecution compatibility.
+Older runtimes expose edits and lifecycle operations through the original prepare tool. Use that form only if the registered tool schema includes `replaces` or `action` and the separate action tool is unavailable.
 
-Example cancellation: `pawpilot_paper_trade_prepare({target:{mode:"paper",resource:{kind:"order",ref:orderId}},action:{kind:"cancel_order",orderId,request:{expectedVersion:version}}})`. The result is a cancellation proposal, not a cancelled order. For a margin conflict, describe the requested and existing configuration and ask for the user's choice. Only a real changed user decision starts a new intent; never omit risk fields, change call IDs or close/transfer to defeat the conflict.
+Use `pawpilot_paper_action_prepare({target, action})` for Paper account, position and existing-order actions. For an existing order use target.resource {kind:"order",ref:<owned order reference>}; the host resolves its original account and market. Do not ask the user to switch charts. Supported typed actions are amend_order, cancel_order, cancel_all, position_protection, margin_adjustment, transfer, claim and legacy explain. Use margin_adjustment to change collateral on an existing position. Read native schemas and original order/position versions; preserve all financial fields. Use action.request.expectedVersion where required. cancel_all's accountIds must be the intended owned set. Transfer/claim do not need a market or side. All financial actions still produce a draft for independent manual review, including claiming simulated funds. explain is nonexecution compatibility.
+
+Example cancellation: `pawpilot_paper_action_prepare({target:{mode:"paper",resource:{kind:"order",ref:orderId}},action:{kind:"cancel_order",orderId,request:{expectedVersion:version}}})`. The result is a cancellation proposal, not a cancelled order. For a margin conflict, describe the requested and existing configuration and ask for the user's choice. Only a real changed user decision starts a new intent; never omit risk fields, change call IDs or close/transfer to defeat the conflict.
 
 For a wallet transfer, the Paper wallet is the portfolio wallet. Pass the literal `"wallet"`
 as `fromAccountId` or `toAccountId` where requested. Resolve the other endpoint to its exact owned
