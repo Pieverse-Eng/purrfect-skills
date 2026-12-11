@@ -42,6 +42,7 @@ as an unlabelled local deadline.
    }
    ```
 
+   For a reduce-only market or limit order, use this same order tool with `intent.reduceOnly: true`.
    Use the actual user's terms for every order. Omit order expiry on a plain
    immediate market order. Preserve an explicitly requested expiry for resting
    protection. The service supplies the draft review deadline. Omit unrequested
@@ -129,7 +130,7 @@ concise user-facing text, even when tool work completed.
 
 Older runtimes expose edits and lifecycle operations through the original prepare tool. Use that form only if the registered tool schema includes `replaces` or `action` and the separate action tool is unavailable.
 
-Use `pawpilot_paper_action_prepare({target, action})` for Paper account, position and existing-order actions. For an existing order use target.resource {kind:"order",ref:<owned order reference>}; the host resolves its original account and market. Do not ask the user to switch charts. Supported typed actions are amend_order, cancel_order, cancel_all, position_protection, transfer, claim and legacy explain. Read native schemas and original order/position versions; preserve all financial fields. Use action.request.expectedVersion where required. cancel_all's accountIds must be the intended owned set. Transfer/claim do not need a market or side. All financial actions still produce a draft for independent manual review, including claiming simulated funds. explain is nonexecution compatibility.
+Use `pawpilot_paper_action_prepare({target, action})` for Paper account, position and existing-order actions. For an existing order use target.resource {kind:"order",ref:<owned order reference>}; the host resolves its original account and market. Do not ask the user to switch charts. Supported typed actions are amend_order, cancel_order, cancel_all, position_protection, margin_adjustment, transfer, claim and legacy explain. Use margin_adjustment to change collateral on an existing position. Read native schemas and original order/position versions; preserve all financial fields. Use action.request.expectedVersion where required. cancel_all's accountIds must be the intended owned set. Transfer/claim do not need a market or side. All financial actions still produce a draft for independent manual review, including claiming simulated funds. explain is nonexecution compatibility.
 
 Example cancellation: `pawpilot_paper_action_prepare({target:{mode:"paper",resource:{kind:"order",ref:orderId}},action:{kind:"cancel_order",orderId,request:{expectedVersion:version}}})`. The result is a cancellation proposal, not a cancelled order. For a margin conflict, describe the requested and existing configuration and ask for the user's choice. Only a real changed user decision starts a new intent; never omit risk fields, change call IDs or close/transfer to defeat the conflict.
 
