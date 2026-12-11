@@ -42,8 +42,9 @@ as an unlabelled local deadline.
    }
    ```
 
-   Use the actual user's terms for every order. Omit order expiry on an immediate
-   market order; the service supplies the draft review deadline. Omit unrequested
+   Use the actual user's terms for every order. Omit order expiry on a plain
+   immediate market order. Preserve an explicitly requested expiry for resting
+   protection. The service supplies the draft review deadline. Omit unrequested
    protection, native type and speculative account references. The service sizes
    and previews the order with the Paper engine.
    When the user edits an existing draft, pass
