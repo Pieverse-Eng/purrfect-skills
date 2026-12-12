@@ -1,6 +1,16 @@
 # Canonical cards and confirmed memory
 
-Use only when publishing an analysis, preference or navigation panel. Preparation and practice proxies already publish their own complete original cards; never re-send their metadata/callbacks. A plain useful final explanation remains necessary.
+Use only when publishing an analysis, preference or navigation panel. Preparation and practice proxies already publish their own complete original cards; never re-send their metadata/callbacks. Write the public title, message and explanation in the user's language. Keep
+references in metadata. After delivery use your own words to answer the
+question, without narrating registration, quoting the card ID or repeating
+the whole panel. If the card failed, explain what is still known and what
+remains unavailable.
+
+For performance and Live readiness, distinguish the selected sample from
+trades with confirmed net results. Explain the practical impact of missing
+information. Evaluate the user's stated goals and suggest a practice habit
+they control when appropriate. A reminder proposal remains inactive until
+confirmed. A saved preference or plan can be identified by its meaning.
 
 ## Publication envelope
 

@@ -2,7 +2,7 @@
 name: pawpilot-position-deep-research
 description: Use to research a position or all Paper/Live holdings.
 metadata:
-  version: 3.1.2
+  version: 3.1.3
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_position_research]
@@ -57,9 +57,17 @@ metadata:
 
 ## Final delivery shape
 
-Use six compact points in the user's language: (1) conditional view and analysis horizon, (2) supporting and opposing dated evidence, (3) implications for the actual side, (4) known economics and unknown costs, (5) view-change conditions, (6) coverage gaps. Skip a preamble about files you read. Place source/observation times beside their claims. If the time horizon is unknown, distinguish the news observation window from the unconfirmed holding horizon.
+Choose the focus and structure in the user's language. Lead with what the
+evidence means for the actual position. For a portfolio, identify important
+shared exposures across venues and state the scope before diving into individual
+positions. Use the depth the user asked for. Keep IDs, diagnostic fields, tool
+names, raw statuses and search logs out of the report.
 
-For one position, use one or two short sentences per point. Deliver the report
+Cover the conditional view and horizon, dated evidence on both sides, exposure,
+known and unknown costs, what would change the view and material coverage gaps.
+Weave them into the explanation where relevant. Attach source links and times
+to their claims. Distinguish the news window from an unknown holding horizon.
+Deliver the report
 once as final text; the service saves that report for later viewing. Do not first
 publish a duplicate analysis panel and then repeat its content. A separate panel
 is for an explicit user request. Small absolute notional is not necessarily
