@@ -2,7 +2,7 @@
 name: pawpilot-position-deep-research
 description: Use to research a position or all Paper/Live holdings.
 metadata:
-  version: 3.1.3
+  version: 3.1.4
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_position_research]
@@ -10,6 +10,12 @@ metadata:
 ---
 
 # Position and holdings research
+
+Use `pawpilot_paper_coach` topic holdings when available for current Paper
+positions and costs. A missing open position does not justify reading unrelated
+history. For deep research use the research tool below. For a portfolio button
+send its existing holdings target with profile deep. Never supply token fields
+for an account, position or perpetual. Do not retry unchanged invalid arguments.
 
 1. Identify the task subject and scope. A position button supplies one position resource;
    use that exact position, regardless of the chart. Pilot Analysis supplies holdings:

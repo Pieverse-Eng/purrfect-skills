@@ -1,7 +1,7 @@
 ---
 name: pawpilot-trading-coach
 description: Use when discussing trading style or coaching trades.
-version: 1.4.1
+version: 1.4.2
 author: David Zhou (@David-0x221Eight), with Hermes Agent
 metadata:
   hermes:
@@ -11,6 +11,13 @@ metadata:
 ---
 
 # PawPilot Trading Coach Skill
+
+On a Terminal Run offering `pawpilot_paper_coach`, prefer its performance or
+live_readiness topic for Paper outcomes. Use the selected window or the days
+requested in chat across matching accounts. Only narrow by venue on request.
+The host attaches the card with its ordinary Live control. Never invent a link,
+publish another message or describe internal steps. Read the receipt, then
+use your own judgment and language to discuss the evidence and gaps.
 
 Write for the person who asked, in their language. Decide which observation
 matters most and explain why, using only evidence that helps answer the question.

@@ -2,7 +2,7 @@
 name: pawpilot-terminal
 description: Use when users request Paper trading, coaching, plans, preferences, trade reviews or exchange operations through PawPilot.
 metadata:
-  version: 3.1.2
+  version: 3.1.3
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_task_status]
@@ -10,6 +10,18 @@ metadata:
 ---
 
 # PawPilot Terminal
+
+When available, use `pawpilot_paper_coach` for Paper coaching. Choose the topic
+by meaning. Use holdings for current facts, latest_trade for the latest
+perpetual close, performance for outcomes, live_readiness for a Paper-only
+assessment and reminder for an editable proposal on the last review. A request
+to evaluate Live readiness is not a request to access a Live account.
+A Terminal action supplies the scope. In chat omit filters unless requested.
+For deep market, news and X analysis use the position research workflow.
+These Coach cards attach their own evidence and controls. Check publication
+status, then give one natural answer. Never send a second panel, write out
+tool data, narrate retries, or invent a Live link. If delivery is uncertain,
+explain what is known without claiming a card was delivered.
 
 Answer in the user's language and your own words. Work out what the user needs
 to understand right now. Let the evidence and the question determine the focus,
@@ -120,7 +132,7 @@ Use `pawpilot_position_research` with profile facts for account/market evidence,
 
 Read only relevant financial methods through `skill_view(name="pawpilot-financial-analysis",file_path="references/methods/<named-method>.md")`. Methods interpret evidence; they do not start ingestion, search or another financial-research session. Use position-risk for exposure, market-context for news, funding-and-costs for economics, scenario-comparison for supplied assumptions, trade-review for completed trades and cross-trade-statistics for patterns.
 
-The host automatically publishes prepared trading and practice cards. Do not copy their callbacks or metadata into a second publication. For an analysis/Playbook/navigation card, use the existing canonical coachCard contract in send_message: `before_trade`, `holding`, `trade_review`, `trade_patterns`, `live_readiness`, `playbook_proposal`, `web_actions` or `paper_practice_invite`. Numeric analysis cites original successful host facts by callId/queryId; prose is interpretation. Keep original action/record references and scope. A failed registration is not proof a panel exists. Always deliver a visible final explanation.
+The host automatically publishes prepared trading and practice cards. Do not copy their callbacks or metadata into a second publication. For other analysis/Playbook/navigation cards, use the existing canonical coachCard contract in send_message: `before_trade`, `holding`, `trade_review`, `trade_patterns`, `live_readiness`, `playbook_proposal`, `web_actions` or `paper_practice_invite`. Numeric analysis cites original successful host facts by callId/queryId; prose is interpretation. Keep original action/record references and scope. A failed registration is not proof a panel exists. Always deliver a visible final explanation.
 
 ## Existing News behavior
 
@@ -149,7 +161,7 @@ For an explicit edit to an existing Paper draft, use the prepare Skill's
 intent fields, recover a missing exact reference, and describe supersession only
 after the replacement receipt confirms it. Matching markets do not identify a draft.
 Preparation and practice-invite proxies publish their own draft/invite cards;
-keep those original callbacks and metadata. Check, review and research return
+keep those original callbacks and metadata. Outside the automatic Coach workflow, check, review and research return
 evidence; analysis/Playbook/navigation panels use send_message with the canonical
 card contract and actual same-Run fact references where required.
 Check the publication receipt;
