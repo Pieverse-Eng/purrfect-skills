@@ -2,7 +2,7 @@
 name: pawpilot-paper-trade-review
 description: Use to review an ended Paper trade with actual costs.
 metadata:
-  version: 3.2.0
+  version: 3.2.1
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_paper_trade_review]
@@ -10,6 +10,15 @@ metadata:
 ---
 
 # Review a closed Paper trade
+
+Start with what explains this trade's outcome or answers the user's question.
+Keep the identifiers required below in tool arguments only. Refer to the trade
+by market and time. Write the card explanation and any reminder as natural
+language. Avoid echoing the card in chat. An incomplete cost subtotal needs its
+limitation right next to the amount. Only call a net result confirmed when
+the evidence supports it. Distinguish missing funding records from a payment
+still settling. For a reminder, make the proposed habit and whether it is
+enabled clear without reciting the workflow.
 
 Use the selected historical cycle/fill reference, or resolve the requested trade by
 venue, product and period. Preserve "all Aster perpetual accounts" or "all Paper

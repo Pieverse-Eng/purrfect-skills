@@ -2,7 +2,7 @@
 name: pawpilot-paper-trade-check
 description: Use to check a Paper draft against facts and plans.
 metadata:
-  version: 3.1.2
+  version: 3.1.3
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_paper_trade_check]
@@ -10,6 +10,11 @@ metadata:
 ---
 
 # Check a Paper draft
+
+Explain the most relevant finding in the user's language. Describe the
+effect on this draft and how it relates to the user's own rules. Keep tool
+references, raw error codes, internal field names and confirmation commands
+inside the workflow. Explain missing data in terms of what cannot be assessed.
 
 Use the entered draft and intended target, independently of the visible chart.
 When checking an already prepared card, call

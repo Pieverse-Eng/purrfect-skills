@@ -2,7 +2,7 @@
 name: pawpilot-paper-trade-practice
 description: Use to open a Paper Trading practice navigation card.
 metadata:
-  version: 3.1.0
+  version: 3.1.1
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_paper_trade_invite]
@@ -10,6 +10,10 @@ metadata:
 ---
 
 # Invite Paper practice
+
+Explain what the invitation lets the user do in their language. Keep routing
+references, account IDs, callback strings and publication metadata private.
+An invitation alone does not create an order.
 
 Call `pawpilot_paper_trade_invite({target?})` directly. No balance, wallet inspection,
 financial preflight or prior Paper account creation is needed. The service publishes

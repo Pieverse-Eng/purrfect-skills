@@ -2,7 +2,7 @@
 name: pawpilot-paper-trade-prepare
 description: Use to prepare a Paper order card.
 metadata:
-  version: 3.1.4
+  version: 3.1.5
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_paper_trade_prepare]
@@ -11,7 +11,15 @@ metadata:
 
 # Prepare a Paper order
 
-Report draft expiry with the returned timezone/offset, or explicitly convert using
+Use your own words in the user's language. Let the card carry the detailed
+terms. Keep account and action IDs, callback strings, confirmation commands,
+JSON and error codes out of your reply, including on retries and recovery.
+Never ask someone to copy or type an internal command. Explain what changed,
+what has or has not been submitted and which available control they can use.
+For an unknown result, verify the original receipt before claiming success
+or failure.
+
+When mentioning expiry, report it with the returned timezone/offset, or explicitly convert using
 the provided context.timezone and label the zone; a UTC clock must not be stated
 as an unlabelled local deadline.
 
@@ -91,8 +99,10 @@ version. Venue/catalog coverage does not mean every order type is enabled. On
 returned limit; do not silently remove it or substitute a Live order.
 
 For `paper-sim-v2`, sizing, fees, margin and execution previews come from the
-Nautilus-backed service. Report its exact decimal results; do not reconstruct
-quantity or financial formulas. These are Paper simulation rules, not the
+Nautilus-backed service. Preserve exact values in tools and order review.
+In prose choose useful precision, label approximations and keep units. Never
+round a small nonzero amount to zero or change a requested term. Do not
+reconstruct quantity or financial formulas. These are Paper simulation rules, not the
 venue's real fees or complete live risk model. Real market data does not make a
 Paper fill a real exchange trade or lock the preview price.
 
