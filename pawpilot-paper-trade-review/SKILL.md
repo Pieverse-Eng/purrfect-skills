@@ -2,7 +2,7 @@
 name: pawpilot-paper-trade-review
 description: Use to review an ended Paper trade with actual costs.
 metadata:
-  version: 3.2.1
+  version: 3.2.2
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_paper_trade_review]
@@ -10,6 +10,16 @@ metadata:
 ---
 
 # Review a closed Paper trade
+
+For a selected perpetual review or the latest perpetual close, prefer
+`pawpilot_paper_coach` with topic latest_trade when offered. For a Terminal
+button pass the topic alone. In chat include only the requested venue and pair.
+A flat position does not mean there is no history. Use the recorded net and
+costs directly. For a proposed reminder on the last review in this chat use
+topic reminder and supply lesson in the user's language. Never enable it.
+This tool handles publication. Check the receipt and interpret the result once
+in your own words. Skip the manual publication steps below. Never repeat
+unchanged failed arguments or switch to a different trade on failure.
 
 Start with what explains this trade's outcome or answers the user's question.
 Keep the identifiers required below in tool arguments only. Refer to the trade
@@ -82,7 +92,7 @@ ownership and rereads that cycle. Cite the current Run's returned facts and
 publish `trade_review` with the same cycle and the requested reminder in
 `lesson` for human editing and confirmation. Do not save the Lesson.
 Preparation and practice-invite proxies publish their own draft/invite cards;
-keep those original callbacks and metadata. Review returns evidence: publish an
+keep those original callbacks and metadata. For manual review tools only, publish an
 analysis card through send_message with the canonical facts references above.
 Check the publication receipt;
 unconfirmed delivery means recover the original card. Always finish with visible,

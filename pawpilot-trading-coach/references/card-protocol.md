@@ -1,5 +1,10 @@
 # Versioned conversational card protocol
 
+The manual publication instructions below apply only outside
+`pawpilot_paper_coach`. Its review, reminder, performance and readiness cards
+are automatic. Check registration and finish with the user's answer. Never
+recreate these cards with send_message, pasted metadata or a generated link.
+
 Publish with send_message target=current. The native tool argument `message`
 is the visible text; `metadata.coachCard` contains the proposal below. Copy
 prepared tool `data.message.text`, optional `reply_markup` and `data.metadata`

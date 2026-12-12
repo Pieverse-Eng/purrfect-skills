@@ -1,5 +1,10 @@
 # Canonical cards and confirmed memory
 
+The manual publication instructions below apply only outside
+`pawpilot_paper_coach`. Its review, reminder, performance and readiness cards
+are automatic. Check registration and finish with the user's answer. Never
+recreate these cards with send_message, pasted metadata or a generated link.
+
 Use only when publishing an analysis, preference or navigation panel. Preparation and practice proxies already publish their own complete original cards; never re-send their metadata/callbacks. Write the public title, message and explanation in the user's language. Keep
 references in metadata. After delivery use your own words to answer the
 question, without narrating registration, quoting the card ID or repeating

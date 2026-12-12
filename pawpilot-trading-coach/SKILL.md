@@ -1,7 +1,7 @@
 ---
 name: pawpilot-trading-coach
 description: Use when discussing trading style or coaching trades.
-version: 1.4.1
+version: 1.4.2
 author: David Zhou (@David-0x221Eight), with Hermes Agent
 metadata:
   hermes:
@@ -11,6 +11,13 @@ metadata:
 ---
 
 # PawPilot Trading Coach Skill
+
+On a Terminal Run offering `pawpilot_paper_coach`, prefer its performance or
+live_readiness topic for Paper outcomes. Use the selected window or the days
+requested in chat across matching accounts. Only narrow by venue on request.
+The host attaches the card. Only readiness offers the Live control. Never invent a link,
+publish another message or describe internal steps. Read the receipt, then
+use your own judgment and language to discuss the evidence and gaps.
 
 Write for the person who asked, in their language. Decide which observation
 matters most and explain why, using only evidence that helps answer the question.
@@ -35,7 +42,8 @@ Ordinary greetings require no financial inspection or compulsory interview.
 
 ## Prerequisites
 
-Respect native disabled Skills and current Run permissions. `send_message`
+Respect native disabled Skills and current Run permissions. On legacy Runs without
+the Terminal workflow described above, `send_message`
 publishes conversational cards. Financial facts require a trusted current
 Paper/Live context and bound `terminal_read`. Proposals additionally require
 `terminal_prepare_card`; absence is a blocker, never permission to use another
@@ -45,7 +53,8 @@ account, a shell, signer, venue SDK or broad execution tool.
 
 Read the relevant complete reference with native `skill_view`. Begin with the
 user's actual request. Ask only missing questions, read only necessary facts,
-then publish a versioned card to the current conversation. For analysis load
+then check automatic publication. Only publish a versioned card manually
+when the selected workflow requires manual delivery. For analysis load
 `pawpilot-financial-analysis` and the relevant complete reference; a qualitative
 news explanation is useful without a numerical prediction. The user confirms preferences; the Agent may persist that exact registered
 proposal with terminal_save_preferences after explicit conversational consent.
