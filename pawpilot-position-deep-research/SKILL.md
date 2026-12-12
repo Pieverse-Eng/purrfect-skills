@@ -21,7 +21,7 @@ for an account, position or perpetual. Do not retry unchanged invalid arguments.
    use that exact position, regardless of the chart. Pilot Analysis supplies holdings:
    explicit account(s) take precedence, otherwise the named portfolio means all accounts.
    Table filters, visible rows and pagination never narrow this scope.
-2. For a factual question call `pawpilot_position_research({target,profile:"facts"})`.
+2. For facts outside this scope or when the Coach tool is absent call `pawpilot_position_research({target,profile:"facts"})`.
    Ordinary greetings and practice navigation need no facts call. For deep research call
    the same operation with profile:"deep", requestedSources:["market","news","x"] and
    an optional lookbackHours. The lookback is publication/post history ending at the
