@@ -1,6 +1,6 @@
 ---
 name: pawpilot-first-flight
-description: Use in a Remote Agent chat when the user wants to start paper trading (模拟交易), practice with virtual funds, or join PawPilot First Flight.
+description: Start paper trading (模拟交易) via PawPilot First Flight
 ---
 
 # PawPilot First Flight
