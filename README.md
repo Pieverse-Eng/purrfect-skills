@@ -41,6 +41,7 @@ funding.
 | `injective` | Injective reads, USDC perpetual management/RFQ and separately gated later Spot orders through `purr injective`; writes require the coordinated candidate and explicit reviewed intent. |
 | `kraken` | Kraken exchange — spot / xStocks / forex trading, earn, staking, funding, and paper trading. |
 | `lighter` | Lighter (lighter.xyz) market data, perp/spot trading, leverage and margin, multi-chain USDC open-account/deposit, secure and fast withdrawals via `purr lighter`. |
+| `pawpilot-first-flight` | Remote Agents can share the First Flight page for users to start paper trading themselves. |
 | `pawpilot-paper-trading` | Paper intent clarification, host-calculated previews and registered cards; execution requires separate terminal human confirmation. |
 | `pawpilot-trading-coach` | Paper trade checks, position/funding explanations, evidence-bounded reviews and user-confirmed Lessons through the existing Agent. |
 | `lista-vaults` | Lista DAO lending vaults on BSC — deposit, redeem, and withdraw from ERC-4626 yield vaults. |
