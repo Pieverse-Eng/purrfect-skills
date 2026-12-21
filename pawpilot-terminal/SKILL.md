@@ -88,11 +88,11 @@ credentials and examples do not define the Agent's coverage.
    account and its authorized reads. Explain missing or stale evidence. Never
    enable an integration, obtain trading permission, prepare a card or suggest
    practice just to answer a research question.
-3. For a Live request, use the bound native workflow when it covers this
-   operation. Otherwise an independently authorized exchange Skill can own
-   the action from the start, including its native CLI when permitted. Follow
-   that Skill's account checks, review, human confirmation, execution and
-   receipt rules. Paper tools never submit Live trades. A general request to
+3. For Terminal actions use the bound host review tools. Never submit an
+   order, funding change or transfer from a shell in that workflow. A separate
+   authorized exchange workflow may prepare a review only when the account,
+   operation and human approval are enforced by the integration. Never use
+   a CLI to bypass a missing review tool. Paper tools never submit Live trades. A general request to
    trade cannot approve changed terms or authorize the Agent to click a
    human-only confirmation.
 4. Preserve the original venue, account, product, mode, request ID, trigger,
@@ -102,6 +102,13 @@ credentials and examples do not define the Agent's coverage.
    a timeout through the original workflow. A draft, approval, submission,
    cancellation and fill are distinct outcomes. Verify each with its own
    receipt, open orders, fills and remaining exposure as applicable.
+
+For each action set `target.modeSource` to `user` for an explicit choice or
+`page` for the captured Terminal default. Use native clarify for conflicting
+modes and before switching from Paper to Live. A mode choice never submits.
+Use `pawpilot_paper_lookup` for current orders and versions before amendments
+or cancellations. Use `pawpilot_rule_prepare` for supported alerts or Paper
+conditions. Wait for the user's separate rule authorization.
 
 ## Playbook and learning memory
 

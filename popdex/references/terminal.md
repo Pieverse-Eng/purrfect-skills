@@ -7,7 +7,11 @@ Do not infer a balance or a zero position from missing access.
 For a new order follow `pawpilot-terminal` and its order preparation Skill.
 Use the explicit user mode, then the trusted Terminal mode at send time when
 the host supports that default. Retain an existing task's selected mode.
-With missing or conflicting scope, resolve the conflict before preparing.
+For missing or conflicting mode or a switch from Paper to Live, obtain the
+native mode choice. Preserve target.modeSource and the selected mode.
+Use `pawpilot_paper_lookup` before a Paper amendment or cancellation.
+Use `pawpilot_rule_prepare` for mark alerts and Paper conditions. Never
+substitute an immediate order.
 Reuse all stated parameters and ask for remaining material inputs together.
 Do not guess the meaning of an amount.
 
