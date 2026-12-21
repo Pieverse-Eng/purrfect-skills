@@ -2,7 +2,7 @@
 name: pawpilot-paper-trade-prepare
 description: Use to prepare a Paper order card.
 metadata:
-  version: 3.1.5
+  version: 3.1.6
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_paper_trade_prepare]
@@ -26,13 +26,19 @@ as an unlabelled local deadline.
 1. Set `target.mode` for this order from the meaning of the user's request or their
    answer to the mode question. A request to use simulated funds means `"paper"`
    in any language. If the user chose real funds, pass `"live"` for the Live preview.
-   If the mode is missing or conflicting, use native single-select Clarify with
-   `Paper 模拟盘` and `Live 实盘`, then pass the selected mode in the same task.
-   Neither the current page nor a request for a Review card selects an account mode.
+   When unspecified for a new order, use the trusted Terminal mode at send time
+   if the host supports that default. Never pick a mode from a market name, a
+   price source or model preference. If scope is still absent or conflicts,
+   use native single-select Clarify with `Paper 模拟盘` and `Live 实盘`.
+   Retain this choice for the same order. A review request never authorizes execution.
    Use the requested venue, product and symbol or an owned resource reference.
 2. Reuse known side, type, amount meaning, leverage, margin mode and protection. A bare
-   "100 USDC" may mean margin or notional: ask once if conversation/draft does not settle
-   it. For perps, never choose missing size, leverage or TP/SL levels for the user.
+   "100 USDC" may mean margin or notional. Ask once with the other missing terms
+   unless the user specified the meaning or the host supplies their opt-in preference.
+   For a perpetual quote amount, check the confirmed Playbook's `perpAmountMeaning`
+   as described in `pawpilot-terminal`. Only save a meaning when explicitly requested
+   and supported. Never remember the size. For perps, never choose missing size,
+   leverage or TP/SL levels for the user.
    Apply mechanical venue defaults only when the service returns them explicitly.
 3. Call `pawpilot_paper_trade_prepare({target, intent})` with the complete new order.
    Always send `intent.side`, `intent.type` and `intent.sizing`. Size in base units

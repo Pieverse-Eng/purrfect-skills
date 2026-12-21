@@ -2,11 +2,11 @@
 name: pawpilot-terminal
 description: Use when users request Paper trading, coaching, plans, preferences, trade reviews or exchange operations through PawPilot.
 metadata:
-  version: 3.1.3
+  version: 3.1.4
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_task_status]
-    related_skills: [pawpilot-paper-trade-prepare, pawpilot-paper-trade-check, pawpilot-paper-trade-plan, pawpilot-paper-trade-review, pawpilot-paper-trade-practice, pawpilot-position-deep-research, hyperliquid, lighter, orderly, binance, okx-cex, okx, bitget, gate, kraken, binance-agentic-wallet, news2trading, financial-research, pawpilot-financial-analysis]
+    related_skills: [pawpilot-paper-trade-prepare, pawpilot-paper-trade-check, pawpilot-paper-trade-plan, pawpilot-paper-trade-review, pawpilot-paper-trade-practice, pawpilot-position-deep-research, hyperliquid, lighter, popdex, aster, orderly, injective, binance, okx-cex, okx, bitget, gate, kraken, binance-agentic-wallet, news2trading, financial-research, pawpilot-financial-analysis]
 ---
 
 # PawPilot Terminal
@@ -68,11 +68,16 @@ and its review/navigation action. If the user requested analysis, provide that a
 | Read a holding or investigate external evidence | pawpilot-position-deep-research | position research |
 | Recover earlier work | no extra Skill | task status |
 
+For analysis alone, answer the question without offering an order or a practice
+card. For explicit Paper practice, keep the simulation clearly labelled. Never
+turn a simulation into an order on a real account.
+
 ## Live exchange routing
 
 For a live exchange operation, read that exchange Skill and follow its original
 account selection, preparation, user confirmation, submission and status procedure.
-Use `hyperliquid` for Hyperliquid, `lighter` for Lighter, `orderly` for Orderly,
+Use `hyperliquid` for Hyperliquid, `lighter` for Lighter, `popdex` for PopDEX,
+`aster` for Aster, `orderly` for Orderly, `injective` for Injective,
 `binance` for Binance exchange, `okx-cex` for OKX CEX, `okx` for OKX onchain, `bitget` for Bitget, `gate` for Gate, and
 `kraken` for Kraken. These names exist in the pinned Skill catalog.
 Prefer a user-specified applicable Skill or method, including `binance-agentic-wallet`
@@ -109,15 +114,25 @@ This table is a default route, not an allowlist. Discover other installed author
 
 A Playbook records the user's confirmed trading style and principles across authorized Agents and Paper/Live. It needs no selected trading account. Discuss directly; if existing preferences are relevant, call `pawpilot_position_research({target:{subjectType:"playbook"},profile:"facts"})`. Unknown preference fields remain null; observed behavior is not a permanent personality diagnosis.
 
-For 'remember/save these preferences', publish `playbook_proposal` with the literal `profile` field containing the complete agreed profile (summary, holdingStyle, decisionStyle, riskComfort, principles) and current expectedVersion through send_message. Existing preferences use `update:{kind:"patch",set?,appendPrinciples?,removePrinciples?}` for the requested changes; preserve unrelated fields and existing rules. Read references/cards-and-memory.md for the canonical JSON example. Then use `terminal_save_preferences({confirmed:true,cardId,expectedVersion})` with cardId from `send_message`'s `registered.coachCard.id` (never message_id), in the SAME Run. No magic phrase or second turn is needed for a natural save request. Re-read and discuss differences on a version conflict; do not overwrite concurrent preferences. Discussion alone does not save. A versioned receipt proves the save. It never grants trading authority.
+For ambiguous perpetual amounts in the quote currency, consult the current Playbook’s
+`profile.perpAmountMeaning`. Use `quote_notional` or `margin_budget` only when there is
+no explicit meaning in the request. If absent or null, ask once alongside any other
+missing terms. Offer to remember the meaning only. An answer for this order alone
+does not opt the user in. On an explicit remember, change or forget request, patch
+`update.set.perpAmountMeaning` using the existing save flow. Clear it with null.
+Never use it for spot, transfers, base quantities or changing an existing order.
+
+For 'remember/save these preferences', publish `playbook_proposal` with the literal `profile` field containing the complete agreed profile (summary, holdingStyle, decisionStyle, riskComfort, principles, optional perpAmountMeaning) and current expectedVersion through send_message. Existing preferences use `update:{kind:"patch",set?,appendPrinciples?,removePrinciples?}` for the requested changes; preserve unrelated fields and existing rules. Read references/cards-and-memory.md for the canonical JSON example. Then use `terminal_save_preferences({confirmed:true,cardId,expectedVersion})` with cardId from `send_message`'s `registered.coachCard.id` (never message_id), in the SAME Run. No magic phrase or second turn is needed for a natural save request. Re-read and discuss differences on a version conflict; do not overwrite concurrent preferences. Discussion alone does not save. A versioned receipt proves the save. It never grants trading authority.
 
 Market plans use pawpilot-paper-trade-plan. Proposed Lessons use the review card's human edit/confirm flow; only enabled confirmed Lessons guide later analysis. A Lesson does not silently become Playbook. Read existing records before changing just the user's requested parts. Legacy named Skills remain available, but their page-bound operation instructions do not replace v3 target-based native calls.
 
 ## Deterministic facts and cards
 
 Separate public markets, account reads and draft preparation. An explicit Paper or Live choice
-binds the requested account mode. For account reads only, use the page mode if no mode was
-requested. An instruction to stay read-only restricts the operation and preserves the user's
+binds the requested account mode. When the user leaves it open for a new order or account
+read, use the trusted Terminal mode captured at send time if the host supports
+this default. Preserve the original task's binding on edits and recovery.
+A missing or conflicting mode requires clarification. Never switch modes on failure. An instruction to stay read-only restricts the operation and preserves the user's
 account choice. The words Paper or Live in a page name, a navigation destination or a reference
 to market data do not themselves select a trading account. When a tool returns a bound mode,
 use it without sending another mode question.

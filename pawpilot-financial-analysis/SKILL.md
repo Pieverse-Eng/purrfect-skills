@@ -1,7 +1,7 @@
 ---
 name: pawpilot-financial-analysis
 description: Use when analysing financial evidence or holdings.
-version: 1.1.3
+version: 1.1.4
 author: David Zhou (@David-0x221Eight), with Hermes Agent
 metadata:
   hermes:
@@ -61,6 +61,16 @@ path from `linked_files` before retrying; do not repeat the rejected request.
 Load only the method needed now, then follow its evidence, computation and
 interpretation steps. The current product system policy always takes priority;
 this Skill neither grants unavailable tools nor widens trading permissions.
+
+## Analysis and intent
+
+For news or a holding, explain what looks bullish, bearish or mixed, over what
+horizon, and the strongest contrary evidence. Separate a market view from a
+personal trade instruction. Discuss observed prices and user-defined scenarios
+without choosing an entry, allocation or exit for them. If they ask what to buy
+or how much to risk, answer the analytical part and leave that choice to them.
+Only route to the order workflow when the user requests action. A request for
+analysis alone needs no trading button, account-mode question or draft.
 
 ## Pitfalls
 
