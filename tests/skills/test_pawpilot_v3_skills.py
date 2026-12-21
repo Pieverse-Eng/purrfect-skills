@@ -55,3 +55,29 @@ def test_v3_routing_requires_the_actual_bound_operation(name, required_tool, loa
         assert loaded["success"], loaded
         assert loaded["content"] == (SOURCE / name / "SKILL.md").read_text()
     assert not json.loads(loader.skill_view(name))["success"]
+
+
+@pytest.mark.parametrize("name", [
+    "hyperliquid", "lighter", "popdex", "aster", "orderly", "injective",
+    "binance", "okx-cex", "bitget", "gate", "kraken",
+])
+def test_independent_skill_availability_is_separate_from_terminal(name, loader, monkeypatch):
+    from gateway.interactive_messages import current_message_scope
+
+    destination = loader.SKILLS_DIR / name
+    destination.mkdir()
+    shutil.copyfile(SOURCE / name / "SKILL.md", destination / "SKILL.md")
+
+    def visible():
+        return {item["name"] for item in json.loads(loader.skills_list())["skills"]}
+
+    assert visible() == {name}
+    with current_message_scope(lambda *args: None, {
+        "version": 2, "execution_policy": "pawpilot", "host_tools": ["pawpilot_task_status"],
+    }):
+        assert visible() == {name, "pawpilot-terminal"}
+        assert json.loads(loader.skill_view(name))["success"]
+        monkeypatch.setattr(loader, "_get_disabled_skill_names", lambda: {name})
+        assert visible() == {"pawpilot-terminal"}
+        assert not json.loads(loader.skill_view(name))["success"]
+        assert json.loads(loader.skill_view("pawpilot-terminal"))["success"]

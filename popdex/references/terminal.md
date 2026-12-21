@@ -40,13 +40,49 @@ purr popdex order --request-id <uuid> --instrument-id <instrumentId> --market-id
   --leverage <current> --position-side <both-long-or-short> --margin <cross-or-isolated>
 ```
 
-Use `--reduce-only` for a reduction. These commands support simple orders only.
+Use `--reduce-only` for a reduction of a confirmed existing position with
+the opposite side and quantity no greater than actual exposure. A plain market
+order is IOC with a 50 bps slippage setting. Its price is a reference. A plain
+limit is GTC. The native Terminal can separately review a one-time mark
+trigger when enabled. The standalone CLI does not create triggers.
 Never drop a requested condition or protection leg to fit the command. Send the
-returned private review link to the owner only. State that the Live order awaits
+returned private review link to the owner only. Keep relative links on
+the current trusted Terminal origin. Never prepend a guessed domain or
+move a preview review into production. State that the Live order awaits
 their confirmation in Terminal. Never click it, approve, sign or submit on behalf
 of the owner. A link lasts five minutes. Terminal checks the current market
 and account again before confirmation.
 
-Use `purr popdex request --request-id <uuid>` for the original receipt. A
-pending or missing receipt gives no permission to create another task. Check
-actual fills separately. See [recovery](recovery.md).
+## Amend or cancel
+
+Inspect `purr popdex orders --symbol <native>`. Orders and positions are snapshots with no pagination. Missing rows cannot prove that an order was cancelled or filled. Amend only a plain GTC limit with no attached protection. Match the account, exact market, side and
+owned open order. Keep the full integer order ID as text. Recheck the
+unfilled quantity after partial fills. Never use a prior entry as a position
+ID or cancel a protection, conditional or unrelated order.
+
+```sh
+purr popdex cancel --request-id <uuid> --instrument-id <instrumentId> --market-id <marketId> --order-id <openOrderId>
+purr popdex amend --request-id <uuid> --instrument-id <instrumentId> --market-id <marketId> \
+  --order-id <openOrderId> --remaining-qty <observedRemaining> --type limit \
+  --quantity <newQuantity> --price <newLimit> --side <unchangedSide> \
+  --leverage <current> --position-side <currentSide> --margin <currentMode>
+```
+
+Both commands produce a private owner review only. Amendment replaces one
+ordinary opening limit with another. Preserve all unchanged terms, including
+side, mode and remaining size. A changed remainder requires a fresh review.
+Explain that cancellation can succeed while replacement fails. Never split
+this into independent commands. Exit-only permits a supported cancellation,
+never an opening replacement.
+
+## Track the receipt
+
+Use `purr popdex request --request-id <uuid>` with the original review ID.
+In Terminal recover the original task and its current owner-scoped receipt.
+A pending or missing receipt gives no permission to create another task.
+For replacements, `cancelling` and `submitting` are in progress. A
+`cancel_failed` result leaves the original order to recheck. At `cancelled`
+the original was cancelled and replacement stopped. At `failed` the new
+order failed after cancellation. Even `completed` proves only that the
+operation completed. Verify open orders, actual fills where available and
+remaining exposure separately. See [recovery](recovery.md).

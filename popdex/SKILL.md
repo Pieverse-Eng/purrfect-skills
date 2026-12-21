@@ -1,7 +1,7 @@
 ---
 name: popdex
-description: Use for PopDEX (PopDEX 永续、盘口、仓位、模拟盘或实盘) USDT perpetual markets, order books, position analysis and user-directed orders via Terminal or purr popdex.
-version: 1.0.0
+description: Use for PopDEX (PopDEX 永续、盘口、仓位、模拟盘或实盘) USDT perpetual markets, order books, position analysis, user-directed orders, amendments, cancellations and receipts via Terminal or purr popdex.
+version: 1.1.0
 metadata:
   hermes:
     tags: [pawpilot, popdex, perpetuals]
@@ -19,9 +19,11 @@ side effect of answering a market question.
 | “PopDEX 上有 ETH 永续吗？” or “Show the kPEPE book” | [Contract and depth](references/markets.md) |
 | “Analyze my PopDEX exposure after the news” | Use the current Run's authorized position or holdings research and `pawpilot-financial-analysis`. Keep private facts out of public searches. |
 | User asks for a Paper order or a Live preview | [Account and order boundaries](references/terminal.md) |
+| “改一下未成交限价单” or “Cancel just this order” | [Amend or cancel](references/terminal.md#amend-or-cancel) |
+| “Did the replacement complete?” | [Track the receipt](references/terminal.md#track-the-receipt) |
 | Missing tools, stale prices, an account error or uncertain submission | [Recovery](references/recovery.md) |
 
-Like Hyperliquid and Lighter, standalone PopDEX uses the installed `purr`
+Standalone PopDEX uses the installed `purr`
 CLI and the instance's Platform connection. See [Live commands](references/terminal.md)
 for account reads, user-directed order review and receipt recovery. In a Terminal
 Run, prefer the native tools and card for that mode. Never fall back to a second

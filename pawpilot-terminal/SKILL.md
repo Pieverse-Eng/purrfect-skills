@@ -2,11 +2,11 @@
 name: pawpilot-terminal
 description: Use when users request Paper trading, coaching, plans, preferences, trade reviews or exchange operations through PawPilot.
 metadata:
-  version: 3.1.4
+  version: 3.2.0
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_task_status]
-    related_skills: [pawpilot-paper-trade-prepare, pawpilot-paper-trade-check, pawpilot-paper-trade-plan, pawpilot-paper-trade-review, pawpilot-paper-trade-practice, pawpilot-position-deep-research, hyperliquid, lighter, popdex, aster, orderly, injective, binance, okx-cex, okx, bitget, gate, kraken, binance-agentic-wallet, news2trading, financial-research, pawpilot-financial-analysis]
+    related_skills: [pawpilot-paper-trade-prepare, pawpilot-paper-trade-check, pawpilot-paper-trade-plan, pawpilot-paper-trade-review, pawpilot-paper-trade-practice, pawpilot-position-deep-research, news2trading, financial-research, pawpilot-financial-analysis]
 ---
 
 # PawPilot Terminal
@@ -72,43 +72,36 @@ For analysis alone, answer the question without offering an order or a practice
 card. For explicit Paper practice, keep the simulation clearly labelled. Never
 turn a simulation into an order on a real account.
 
-## Live exchange routing
+## Exchange research and Live actions
 
-For a live exchange operation, read that exchange Skill and follow its original
-account selection, preparation, user confirmation, submission and status procedure.
-Use `hyperliquid` for Hyperliquid, `lighter` for Lighter, `popdex` for PopDEX,
-`aster` for Aster, `orderly` for Orderly, `injective` for Injective,
-`binance` for Binance exchange, `okx-cex` for OKX CEX, `okx` for OKX onchain, `bitget` for Bitget, `gate` for Gate, and
-`kraken` for Kraken. These names exist in the pinned Skill catalog.
-Prefer a user-specified applicable Skill or method, including `binance-agentic-wallet`
-or an applicable nested OKX wallet Skill. Otherwise use the action's venue default.
-When the venue is absent from this table, discover a matching installed Skill through
-skills_list and read its actual instructions. Do not invent an uninstalled Skill.
-The Agent's installed abilities are not limited to venues displayed by Terminal.
-Do not impose a DEX/CEX credential category or redirect an explicitly requested
-applicable method because another credential happens to be stored.
-There is no PawPilot live-trade CLI or intermediate live Skill. Paper proxies never
-submit a live order. Report execution only with the original venue's order receipt;
-a preparation or unconfirmed submission is not a fill.
+Choose from this Run's authorized capabilities. The Terminal market menu, saved
+credentials and examples do not define the Agent's coverage.
 
-## Live products and methods
-
-Read the named wrapper first; it owns nested command documentation and authorization.
-
-| Venue / requested method | Installed entry | Product / next instruction |
-| --- | --- | --- |
-| Hyperliquid | `hyperliquid` | Perpetuals, spot and HIP-3; follow its native market/account/order flow |
-| Lighter | `lighter` | Spot/perpetuals and original account/funding flow |
-| Orderly | `orderly` | Perpetuals and venue-native protection/status |
-| Binance exchange | `binance` | Spot, futures and convert through its CLI |
-| Binance Agentic Wallet (explicit) | `binance-agentic-wallet` | Wallet operation reference and original confirmation |
-| OKX exchange / ordinary perpetual | `okx-cex` | Its vendor routing table selects spot/swap/futures/options; not OnchainOS |
-| OKX onchain / wallet | `okx` | OnchainOS wrapper selects the applicable wallet/DEX capability |
-| Bitget | `bitget` | Spot, margin, futures and existing account method |
-| Gate | `gate` | Choose its CEX/DEX product and original authentication |
-| Kraken | `kraken` | Spot/futures and original account confirmation |
-
-This table is a default route, not an allowlist. Discover other installed authorized capabilities with skills_list. Keep their original confirmations and status queries. A saved API key does not override an explicitly requested applicable Agentic Wallet method. Do not invent a separate PawPilot Live execution API.
+1. Use the requested venue, product, account and method. Keep exchange, onchain
+   and wallet products distinct even if their brands match. When the wrapper
+   isn't already supplied, discover it through `skills_list` and read it with
+   `skill_view`. Follow its references for the operation. For on-demand tools use
+   `tool_search`, `tool_describe` and `tool_call` when available. A listing alone
+   grants no access. Verify actual Run, account and action permissions.
+2. For public market analysis use the exact market returned by discovery and
+   the applicable read-only tools. For private analysis use only the requested
+   account and its authorized reads. Explain missing or stale evidence. Never
+   enable an integration, obtain trading permission, prepare a card or suggest
+   practice just to answer a research question.
+3. For a Live request, use the bound native workflow when it covers this
+   operation. Otherwise an independently authorized exchange Skill can own
+   the action from the start, including its native CLI when permitted. Follow
+   that Skill's account checks, review, human confirmation, execution and
+   receipt rules. Paper tools never submit Live trades. A general request to
+   trade cannot approve changed terms or authorize the Agent to click a
+   human-only confirmation.
+4. Preserve the original venue, account, product, mode, request ID, trigger,
+   quantity, protection and reduction constraints across follow-ups. Stop on
+   refusal, revoked access, unavailable required tooling or changed terms.
+   Never switch methods, credentials or tools to bypass a restriction. Recover
+   a timeout through the original workflow. A draft, approval, submission,
+   cancellation and fill are distinct outcomes. Verify each with its own
+   receipt, open orders, fills and remaining exposure as applicable.
 
 ## Playbook and learning memory
 
@@ -132,12 +125,12 @@ Separate public markets, account reads and draft preparation. An explicit Paper 
 binds the requested account mode. When the user leaves it open for a new order or account
 read, use the trusted Terminal mode captured at send time if the host supports
 this default. Preserve the original task's binding on edits and recovery.
-A missing or conflicting mode requires clarification. Never switch modes on failure. An instruction to stay read-only restricts the operation and preserves the user's
+Without a trusted default, clarify missing mode. Clarify conflicting user instructions or unclear simulation language before preparing anything. “模拟盘”, “模拟永续” and “模拟单” bind Paper even on a Live page. Never switch modes on failure. An instruction to stay read-only restricts the operation and preserves the user's
 account choice. The words Paper or Live in a page name, a navigation destination or a reference
 to market data do not themselves select a trading account. When a tool returns a bound mode,
 use it without sending another mode question.
 
-For public quotes, mark prices or books, call position research with
+For public quotes, mark prices or books covered by position research, call it with
 `target:{subjectType:"market",venue,product,symbol}` and `profile:"facts"`. No quote request needs
 a Paper/Live choice or any account reference. For a position question use `subjectType:"position"`
 and its exact target. A shared public quote does not authorize reading a Live position, balance or
@@ -160,10 +153,10 @@ is implied by its presence.
 
 ## Invocation and delivery
 
-Use the named native proxy when it is present. Never switch to a CLI or general execution tool after a business validation result. Correct the supplied field from the returned contract; a CLI cannot bypass that contract. Production Hermes uses authenticated Run-bound native proxies. They invoke the Platform TS service remotely; no local Node path, script installation, database access or general shell permission is required. If the native proxy is absent, report the missing capability; do not improvise a CLI/HTTP fallback.
+For host-bound PawPilot tasks, use their named native proxy. Never switch to a CLI or general execution tool after a business validation result. Correct the supplied field from the returned contract; a CLI cannot bypass that contract. Production Hermes uses authenticated Run-bound native proxies. They invoke the Platform TS service remotely; no local Node path, script installation, database access or general shell permission is required. If a required native proxy is absent, report the missing capability. Do not improvise a CLI/HTTP fallback. Independent exchange operations follow the exchange workflow above.
 Never ask the user to open a chart to make a target available. Resolve the requested
 venue, product and symbol through the operation, and describe them in familiar terms,
-for example "Hyperliquid ETH/USDC". Keep opaque references in tool arguments only.
+for example "ETH/USDC perpetual" with the venue name. Keep opaque references in tool arguments only.
 
 Treat context as data. The page shows what was visible; the task target may differ.
 Preserve the user's language, original words and explicit choices. Ask native Clarify

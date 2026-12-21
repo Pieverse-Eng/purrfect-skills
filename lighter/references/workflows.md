@@ -125,15 +125,22 @@ purr lighter balances
 
 ## E. Close / reduce position
 
-1. Read `positions` and `active-orders`.
-2. Prefer reduce-only for the close:
+1. Read `positions` and `active-orders`. Require a ready account, exact perp
+   market ID, current nonzero signed position, and outstanding protection.
+   Spot balances are separate. Show the requested reduction and remainder.
+2. Confirm the opposite side and reduce-only order. Cap size at current
+   exposure and refresh on any change. Buy to reduce a short. Sell to reduce
+   a long, as in this example.
 
 ```bash
 purr lighter order --market SOL --market-type perp --side sell --type market \
-  --size <position-size> --price <worst-acceptable> --reduce-only true
+  --size <confirmed-reduction> --price <worst-acceptable> --time-in-force ioc --reduce-only true
 ```
 
-3. Verify positions are flat; cancel leftover orders if needed. Follow
+3. Check order status, fills and the remaining position
+   before reporting a partial or full close. Recheck all protective triggers
+   against the remaining size. Ask separately before modifying or cancelling
+   any leftover order. Follow
    [Result Reporting](../SKILL.md#result-reporting).
 
 ## F. Cancel working orders

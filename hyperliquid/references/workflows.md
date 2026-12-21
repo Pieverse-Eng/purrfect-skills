@@ -62,6 +62,29 @@ For HIP-3 markets, only the target dex's available collateral funds an order.
 Spot entries require spot funds. Verify transferred collateral before
 dependent orders.
 
+## HIP-3 account and protection
+
+For “给 xyz:TSLA 的现有空仓加止盈止损”, preserve the exact prefixed coin
+and its returned builder asset ID. Use the same dex for the position and
+open-order reads. A matching default-perp ticker cannot identify this position.
+
+```sh
+purr hyperliquid state --kind perp --dex xyz
+purr hyperliquid orders --kind frontend --dex xyz
+purr hyperliquid l2 --coin xyz:TSLA
+```
+
+Match the signed position size, current mark and outstanding child orders to
+that coin. An empty or unavailable builder ledger never selects the default
+ledger. Check the dex's collateral and margin limits before increasing.
+For a short, TP is below the current mark and SL above. Both market exits buy
+with a worst price strictly above their respective trigger. Use the returned
+asset ID in the [typed protection commands](order-commands.md). Never derive
+the ID from an index. For an existing leg use its own OID and preserve its
+position-sized or fixed-size semantics. After confirmation and submission,
+refresh the same dex, check every child OID and reduce-only status, and report
+any uncovered quantity. A cancelled or missing leg does not prove a close.
+
 ## Open a Position
 
 Select `limit-order` for an ordinary limit or bounded market-style entry;

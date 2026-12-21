@@ -1,7 +1,7 @@
 # Preflight — integration, readiness, account
 
 Everything under the Lighter gateway requires the trading integration to be
-enabled. Only `status`, `enable`, and `disable` work while it is off.
+enabled. The public [market commands](market-data.md) work independently.
 
 ## Integration
 

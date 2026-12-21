@@ -1,6 +1,6 @@
 ---
 name: hyperliquid
-description: Trade and manage Hyperliquid perpetuals, spot, and HIP-3 markets through purr CLI, including balances, orders, leverage, collateral transfers, and Arbitrum USDC deposits and withdrawals.
+description: Trade and manage Hyperliquid perpetuals, spot, and HIP-3 markets through purr CLI, including balances, bracket entry, position TP/SL, amendments, cancellations, reduce-only closes, leverage, collateral transfers, and Arbitrum USDC deposits and withdrawals.
 ---
 
 # Hyperliquid
@@ -8,6 +8,12 @@ description: Trade and manage Hyperliquid perpetuals, spot, and HIP-3 markets th
 Use `purr hyperliquid` for mainnet execution. Do not construct exchange
 signatures, use direct REST/SDK writes, or pass `--network`. Hosted market
 discovery and cross-venue comparison belong to the main agent's research tools.
+
+For research use only the requested public data or authorized account reads.
+A HIP-3 contract keeps its builder dex throughout. Follow the
+[HIP-3 checks](references/workflows.md#hip-3-account-and-protection) for
+exposure, protection and order changes. Never convert a Paper or analysis
+request into a mainnet action. An existing host review stays with that host.
 
 ## Start Here
 
