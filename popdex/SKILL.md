@@ -1,6 +1,6 @@
 ---
 name: popdex
-description: Use for PopDEX (PopDEX 永续、盘口、仓位、模拟盘或实盘) USDT perpetual markets, order books, position analysis and user-directed Terminal orders.
+description: Use for PopDEX (PopDEX 永续、盘口、仓位、模拟盘或实盘) USDT perpetual markets, order books, position analysis and user-directed orders via Terminal or purr popdex.
 version: 1.0.0
 metadata:
   hermes:
@@ -20,6 +20,12 @@ side effect of answering a market question.
 | “Analyze my PopDEX exposure after the news” | Use the current Run's authorized position or holdings research and `pawpilot-financial-analysis`. Keep private facts out of public searches. |
 | User asks for a Paper order or a Live preview | [Account and order boundaries](references/terminal.md) |
 | Missing tools, stale prices, an account error or uncertain submission | [Recovery](references/recovery.md) |
+
+Like Hyperliquid and Lighter, standalone PopDEX uses the installed `purr`
+CLI and the instance's Platform connection. See [Live commands](references/terminal.md)
+for account reads, user-directed order review and receipt recovery. In a Terminal
+Run, prefer the native tools and card for that mode. Never fall back to a second
+path after a refusal, missing permission, timeout or uncertain submission.
 
 Use only capabilities advertised for this Run, account and product. A listing
 or a displayed book never grants account access. Preserve the original order
