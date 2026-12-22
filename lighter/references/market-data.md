@@ -1,8 +1,10 @@
 # Market data
 
 Public and account-scoped Lighter market data through `purr lighter`. These
-commands only inspect data. Confirmation is not required. Trading integration
-must still be enabled.
+commands only inspect data. Confirmation is not required. The installed CLI serves
+`markets`, `market`, `order-books`, `order-book-depth` and `candles` publicly.
+Other commands use the platform gateway and its access checks. If unavailable,
+explain the missing evidence. Never request setup just for a market question.
 
 ## Commands
 

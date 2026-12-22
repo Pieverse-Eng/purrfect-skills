@@ -26,7 +26,7 @@ funding.
 
 | Skill | Description |
 |-------|-------------|
-| `aster` | Aster DEX v3 skills — futures/spot API docs, market data, signed futures v3 calls, websocket v3 references, and on-chain deposit step building. |
+| `aster` | Aster Spot and perpetuals through the connected account or an explicitly selected external Pro account, with signed orders, cancellations and receipt recovery. |
 | `balancer` | Balancer reviewed pool discovery, exact-input/exact-output swaps, and V2/V3 standard, boosted, and nested liquidity operations through `purr balancer`. |
 | `binance` | Binance CEX via `binance-cli` — Spot, USD-S Futures, and Convert trading + market data (incl. bStocks spot pairs). Private operations use managed credentials or the user's existing auth method; public reads need no keys. |
 | `binance-agentic-wallet` | Binance Web3 Agentic Wallet via `baw` CLI — sign-in, balances, transfers (incl. .ai/.bnb/.eth names), DEX swaps, limit orders, prediction markets, x402 payments, approvals, DeFi, and Developer Mode contract calls/signing. |

@@ -61,6 +61,13 @@ an integration, perform extra searches, push Telegram/LINE, or prepare/execute
 trades. Existing chat history owns this report; no analysis archive is created.
 The publication and `NO_REPLY` protocol below is for background batches only.
 
+For a follow-up about one position, keep the original article and conversation.
+Bind any separately requested private analysis to the exact authorized position,
+account mode, venue and product. A shared ticker is insufficient. If the host
+has supplied a position research task, use that scope and its evidence rules.
+Never pass private portfolio fields to public search. An analysis-only answer
+includes neither a trade draft nor a practice invitation.
+
 ## Analyze an isolated batch (background only)
 
 Read [references/news-impact-analysis.md](references/news-impact-analysis.md).

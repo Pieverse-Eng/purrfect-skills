@@ -1,48 +1,57 @@
 ---
 name: aster
-description: Aster DEX,futures market,trade,account,transfer,deposit
+description: Use for Aster DEX Spot and perpetual futures market analysis, balances, positions, orders, protection, cancellation, receipts, transfers and deposits.
 metadata:
   openclaw:
     primaryEnv: ASTER_USER_WALLET
 ---
 
-# Aster DEX (Perpetual Futures)
+# Aster DEX
 
-Interact with Aster DEX for perpetual futures trading. Authenticated API calls are signed by the authorized Aster Pro API wallet.
+Resolve the exact product, symbol, quote asset, precision and limits with the
+current market tools. An Aster Spot balance and a perpetual position have
+different risks and order fields. Public analysis requires no login, account
+setup or permission change. Use the requested book or futures market data below.
+Never send a simulation or an analysis-only request to a Live execution command.
 
-## Scope
+## Select the requested account
 
-- In scope: Futures market data, trading, account management, futures↔spot transfers, on-chain Aster deposits via `purr aster deposit`
-- Out of scope: On-chain withdrawals, spot trading execution, account creation (user must already have an Aster futures account)
+- For an existing host-bound action keep its native human review and receipt.
+  Never submit a second CLI order to complete a host task.
+- For the instance's connected Aster account, follow [Managed Spot and
+  perpetuals](references/managed.md). Inspect `purr aster managed --help`.
+  Use its readiness, connection version and journal. No user address is needed.
+- For a separate Aster login wallet explicitly authorized to use this Agent's
+  API wallet, follow [Spot](references/spot.md) or the external futures
+  workflow below. Verify that the selected product is authorized. A futures
+  grant cannot establish Spot permission. Never ask for private keys.
+- If the account is ambiguous, ask once. Never substitute a wallet, credential,
+  direct HTTP request or other method after a denial, missing capability,
+  policy hold, timeout or uncertain receipt. Missing access never means a
+  zero balance. Do not configure an account merely for research.
 
-## Credentials
+## Review and confirmation
 
-The user must provide the main Aster login wallet address. Ask the user directly if you don't have it:
+Before each write show the action, account, product, symbol, side, quantity
+and unit, limit, trigger and price source, time in force, expected costs,
+leverage, margin, reduction intent or target order where applicable. A market
+order does not guarantee a price. Never drop an unsupported term to fit the CLI.
+Require explicit owner confirmation of the unchanged review. Any change of
+account, price, size, trigger, cancellation or other material term requires
+a new review. Confirm funding, leverage and permission changes separately.
+Observe fills and remaining orders independently after any submission.
 
-| Credential | Description |
-|------------|-------------|
-| **User wallet address** | The main wallet the user logged into Aster with |
+## External futures account
 
-If the user hasn't set up Aster yet, they need to:
-1. Open an Aster futures account at asterdex.com
-2. Run `purr wallet address --chain-type ethereum --chain-id 56` to get the Pieverse agent EVM wallet address
-3. In Aster API Management → Pro API, authorize that address as an API wallet with the needed permissions
-4. Provide the main Aster login wallet address
+Use `ASTER_USER_WALLET` or the confirmed Aster main login wallet as
+`--user`. Ask for that public address only when missing. If the user
+requests setup, show them how to authorize the address returned by
+`purr wallet address --chain-type ethereum --chain-id 56` in Aster Pro API
+with only the necessary rights. Never request the signer or private keys.
 
-Once you have the user wallet address, pass it to `purr aster api` via `--user`. The CLI derives the signer from the Pieverse managed wallet automatically. Use `--signer <API_WALLET_ADDRESS>` only when you want to assert the expected signer during debugging.
-
-## Assistant Behavior
-
-- For authenticated Aster API requests, ask for the main Aster login wallet only when missing. Do not ask the user for an API wallet signer or a private key.
-- Omit `--signer` in normal `purr aster api` commands. The CLI derives the signer from the Pieverse managed wallet; use `--signer` only as a debugging assertion.
-- For trade, transfer, deposit execution, and any other write action, show the concrete action details and ask for explicit confirmation before broadcasting or sending the signed request.
-- If Pro API authorization is missing, tell the user to authorize the Pieverse agent EVM wallet from `purr wallet address --chain-type ethereum --chain-id 56`; Aster may return `-1000 No agent found` until that wallet is authorized for the provided `--user` account.
-
-## How Authentication Works — IMPORTANT
-
-**Always use `purr aster api` for ALL authenticated calls.** It builds the signing payload, asks the Pieverse managed wallet to sign as the authorized Aster API wallet, and calls fapi.asterdex.com in one shot. One command, done.
-
-**DO NOT** use the vendor's `aster_api.py build-sign-request` / `signed-request` 2-step flow, ask for the Pieverse wallet private key, or attempt manual signing. Those exist in the vendor directory as reference but `purr` replaces them entirely with a simpler workflow. Ignore `vendor/futures-auth/SKILL.md` for implementation — use it only if you need to understand the protocol for debugging.
+`purr aster api` signs with the managed wallet and sends to the futures
+API. Omit `--signer` in ordinary use. Never use vendor signing scripts,
+manual signing, or private-key options.
 
 ## Runtime Requirements
 
@@ -73,7 +82,7 @@ See `vendor/futures-market-data/SKILL.md` for full endpoint reference.
 
 ## Write Path — Authenticated API Calls
 
-Use `purr aster api` for ALL authenticated endpoints. It handles signing automatically:
+For external futures `purr aster api` signs and sends immediately. POST and DELETE are writes even without an execute flag.
 
 ```bash
 purr aster api --endpoint /fapi/v3/balance \
@@ -85,7 +94,7 @@ For endpoints with extra params, add them as flags:
 ```bash
 purr aster api --method POST --endpoint /fapi/v3/order \
   --user <USER_WALLET> \
-  --symbol BTCUSDT --side BUY --type LIMIT \
+  --symbol BTCUSDT --side BUY --type LIMIT --newClientOrderId <stable-id> \
   --quantity 0.001 --price 50000 --timeInForce GTC
 ```
 
@@ -140,10 +149,21 @@ purr aster api --endpoint /fapi/v3/account \
 ```bash
 purr aster api --method POST --endpoint /fapi/v3/order \
   --user <USER_WALLET> \
-  --symbol BTCUSDT --side BUY --type LIMIT \
+  --symbol BTCUSDT --side BUY --type LIMIT --newClientOrderId <stable-id> \
   --quantity 0.001 --price 50000 --timeInForce GTC
 ```
-4. Parse response and confirm fill
+4. Verify the returned client ID and status. Reconcile uncertain orders with
+   `purr aster api --endpoint /fapi/v3/order --user <USER_WALLET> --symbol BTCUSDT --origClientOrderId <stable-id>`.
+   Inspect `/fapi/v3/openOrders`, `/fapi/v3/userTrades` and `/fapi/v3/positionRisk`
+   for the same market. A missing reply or reused client ID is no reason to replay.
+
+For exits check `/fapi/v3/positionSide/dual` and the actual position first. In
+one-way mode use the opposite side with `--reduceOnly true`. In hedge mode
+use the matching `--positionSide LONG` or `SHORT` and the opposite side.
+Do not send reduceOnly in hedge mode. Cap the reduction at current exposure.
+For protection, preserve trigger, working type, quantity and any limit price.
+Use independent consent for each unlinked order. Verify remaining coverage
+after any fill, cancellation or close.
 
 ## Execution Flow — Set Leverage
 
@@ -191,13 +211,6 @@ purr aster api --method POST --endpoint /fapi/v3/asset/wallet/transfer \
 | TAKE_PROFIT_MARKET | stopPrice |
 | TRAILING_STOP_MARKET | callbackRate (0.1-5) |
 
-## Confirmation Contract (Mandatory)
-
-Before ANY order execution, show:
-- Symbol, Side (BUY/SELL), Type, Quantity, Price (if applicable), Leverage
-
-Then ask: `Do you want to place this order? (Yes/No)`
-
 ## Parameter Rules
 
 - All param values MUST be strings (e.g. `"10"` not `10`)
@@ -206,7 +219,10 @@ Then ask: `Do you want to place this order? (Yes/No)`
 
 ## Vendor Skills Reference
 
-The vendor directory contains API endpoint documentation. Use these as reference for endpoint params and response shapes — but always call endpoints through `purr aster api`, never through the vendor's `build-sign-request`/`signed-request` flow.
+Use the vendored futures material only for parameter and response shapes.
+The vendored Spot references target testnet. Use the [mainnet Spot commands](references/spot.md)
+for an external Spot account and the [managed workflow](references/managed.md)
+for the connected account. Do not use vendor signing scripts.
 
 | Skill | Purpose |
 |-------|---------|
@@ -216,21 +232,15 @@ The vendor directory contains API endpoint documentation. Use these as reference
 | `vendor/futures-errors/` | Error codes, rate limits, retry logic |
 | `vendor/futures-auth/` | Signing protocol reference (DO NOT implement — `purr` handles this) |
 | `vendor/futures-websocket/` | Futures websocket stream reference |
-| `vendor/spot-market-data/` | Spot public market data endpoint reference |
-| `vendor/spot-account/` | Spot account endpoint reference |
-| `vendor/spot-trading/` | Spot order placement, cancellation, query endpoint reference |
-| `vendor/spot-auth/` | Spot signing protocol reference |
-| `vendor/spot-errors/` | Spot error codes, rate limits, retry logic |
-| `vendor/spot-websocket/` | Spot websocket stream reference |
 | `vendor/deposit-fund/` | Aster deposit workflow reference |
 
-These folders are reference material. Do not claim `purr` supports spot or
-websocket execution commands unless that CLI surface exists.
+Check installed command support first. These references grant no permissions.
 
 ## Failure Handling
 
+- `-5050 DEPOSIT_REQUIRED` means the linked account needs a deposit. Never transfer automatically.
 - `-1000 No agent found`: The Pieverse managed wallet is not authorized for the `--user` Aster account, or the wrong main wallet address was used
 - `-1021 INVALID_TIMESTAMP`: Server time drift — use `python3 aster_api.py server-time` to check
-- `-1022 INVALID_SIGNATURE`: Signing, user, or authorization mismatch. Use `purr aster api` and do not manually sign; `purr` handles the signing payload. Verify the `--user` main login wallet and that the Pieverse managed wallet from `purr wallet address --chain-type ethereum --chain-id 56` is authorized in Aster Pro API.
+- `-1022 INVALID_SIGNATURE`: Signing, user, or authorization mismatch. Stop and verify the selected account. Do not manually sign; `purr` handles the signing payload. Verify the `--user` main login wallet and that the Pieverse managed wallet from `purr wallet address --chain-type ethereum --chain-id 56` is authorized in Aster Pro API.
 - `-2019 MARGIN_NOT_SUFFICIENT`: Not enough margin
 - `-4047/-4048 MARGIN_TYPE_ERROR`: Cannot change margin with open positions/orders

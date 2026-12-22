@@ -1,6 +1,6 @@
 ---
 name: orderly
-description: Use when the user asks to trade Orderly perpetuals, inspect Orderly markets or funding, manage an Orderly position or order, deposit collateral, withdraw assets, or set Orderly TP/SL.
+description: Use when the user asks to trade Orderly perpetuals, inspect Orderly markets or funding, manage an Orderly position, amend or cancel an order, check trading permissions, deposit collateral, withdraw assets, or set Orderly TP/SL.
 ---
 
 # Orderly
@@ -53,13 +53,17 @@ readiness was read before the change and does not yet reflect it.
 ## Readiness and onboarding
 
 This turn's venue readiness summarizes the `enable`, `open_account` and
-`deposit` steps; when all are complete, trade without another `status` call.
+`deposit` steps; reuse current evidence, including the actual authorization and trading mode.
 Run `purr orderly status` when a step is not complete, when this turn has no
-readiness block, or after onboarding. `publicReady` alone permits public data access; only
+readiness block, when permissions are unclear, or after onboarding. `publicReady` alone permits public data access; only
 `tradeReady: true` permits account actions, and `fundedReady` states
 separately whether collateral is available.
 
-If the account is not ready, first show the result of:
+Verify `integrationEnabled`, `accountReady`, `keyReady` and `authReady` for
+private operations. A read permission, account balance or a completed deposit
+alone cannot authorize trading. Honor current trading restrictions, including
+exit-only access, and stop on expired or denied permissions. Never enable or
+onboard for a public quote or analysis. If setup is requested, show the result of
 
 ```sh
 purr orderly onboard --chain-id <USER_SELECTED_SUPPORTED_CHAIN>
@@ -110,7 +114,9 @@ preceding user turn for the unchanged parameters:
 - close position or set leverage;
 - create or cancel TP/SL algo orders, and bracket orders.
 
-Before asking, run the command without `--execute true` and summarize the exact
+The switch commands apply immediately. Describe their effect and wait for
+confirmation before calling either one. For other writes, preview without
+`--execute true` before asking for confirmation. Summarize the exact
 symbol, side, order type, quantity, price/trigger, margin mode, leverage,
 network/token, or withdrawal address as applicable. For an order, preserve the
 preview's `client-order-id` when executing. Do not retry a timeout by creating
@@ -132,7 +138,7 @@ Use these command families only:
 
 ```sh
 purr orderly order create --symbol PERP_BTC_USDC --side BUY --type LIMIT --quantity 0.001 --price 50000 --margin-mode cross --client-order-id <stable-id>
-purr orderly order update --order-id <id> --quantity <qty> --price <price>
+purr orderly order update --order-id <id> --symbol PERP_BTC_USDC --quantity <qty> --price <price>
 purr orderly order cancel --order-id <id> --symbol PERP_BTC_USDC
 purr orderly orders cancel-all --symbol PERP_BTC_USDC
 purr orderly position close --symbol PERP_BTC_USDC --percentage 100
@@ -144,6 +150,26 @@ purr orderly algo cancel --order-id <id> --symbol <PERP_TOKEN_USDC>
 
 Confirm a fill only after checking `purr orderly fills`, `orders`, or
 `positions`; a successful submission response does not prove execution.
+
+## Change or cancel an existing order
+
+Read `orders --status INCOMPLETE --symbol <symbol>`, `positions --symbol <symbol>`
+and `algo list --symbol <symbol>` as applicable. Follow every relevant page.
+Identify the exact owned order, filled and remaining quantities and any linked
+protection. Preserve the broker suffix. Use `order update` only for supported
+regular-order quantity and price changes. Confirm the complete amended terms,
+then refresh on any intervening fill or identity change. Use `order cancel`
+for a regular order and `algo cancel` for the intended protection. Never
+substitute `orders cancel-all`. If a protection change requires cancellation
+and recreation, explain the uncovered interval and require explicit consent
+for each action. Verify the cancellation before creating a replacement.
+
+For existing positions size a standalone `algo create` against current
+exposure on the opposite side and verify the active triggers and quantities.
+For a partial or full `position close`, review the preview's calculated amount
+and recheck the remaining exposure and every exit after the fills. Do not
+claim that a residual order disappeared or that a position is flat from a
+submission alone.
 
 ## Entry with attached TP/SL
 

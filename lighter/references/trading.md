@@ -161,6 +161,15 @@ purr lighter modify (--market-id <id> | --market <SYM> --market-type <t>) \
 - Pass large indexes as exact decimal strings.
 - Confirm each cancel/modify (or a clearly enumerated cancel-all).
 
+For “把这笔部分成交的单子改价”, identify one open order on the selected
+account and market. Show the current remaining size, proposed size and price.
+Keep the current trigger price on a trigger order unless explicitly changed.
+`modify` accepts a new size, price and optional trigger. It cannot change the
+side, product, order type or reduce-only setting. Never convert a requested
+amendment to cancel-all or an unapproved cancel and new order. If the open
+remainder, side, trigger or position changes before submission, refresh the
+review. Confirm execution and reconcile the resulting open order and fills.
+
 ## Read the write result
 
 `order`, `place-orders`, `cancel` and `modify` answer after Lighter has

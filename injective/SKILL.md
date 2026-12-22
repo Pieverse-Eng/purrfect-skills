@@ -1,7 +1,7 @@
 ---
 name: injective
 description: Use when querying or trading Injective perpetuals or Spot, managing native orders or protection, or requesting and accepting Injective RFQ quotes.
-version: 1.1.1
+version: 1.2.0
 ---
 
 # Injective
@@ -34,6 +34,11 @@ Keep exact denoms, decimal strings, source times, completeness and opaque cursor
 Explain null as unknown and stale as historical. Only a successful fresh empty
 collection establishes no rows within that query's coverage.
 
+Use market reads alone for public analysis. For a question about a held
+position, use only the authorized account scope and keep the market hash and
+product unchanged. “比较 RFQ 和订单簿” permits quote comparison only. Never
+prepare a transaction, grant or practice invitation for analysis alone.
+
 ## Execution capability and confirmation
 
 Reads ship in CLI v0.2.70. Native writes require released CLI v0.2.71 or later,
@@ -58,8 +63,10 @@ Ask for confirmation of that unchanged action before
 adding `--execute true`, current `--wallet-generation` and one original
 `--idempotency-key`. Initial intent to trade does not approve a later changed
 quote, price, size, fee, cancellation scope or contract authorization.
-An already explicit instruction approving those exact parameters is sufficient;
-do not ask again for the same unchanged action.
+Only the owner's explicit approval of this exact reviewed action permits
+execution. A quote request, prior approval for another operation or a chat
+reply cannot replace a required host confirmation. Keep an existing host
+review in its original workflow. Never issue a parallel CLI submission.
 
 RFQ authorization is a separate action with separate consent because it grants
 broad contract permissions. Never combine an authorization and a later quote

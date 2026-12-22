@@ -61,6 +61,17 @@ for an account, position or perpetual. Do not retry unchanged invalid arguments.
    reduce or close. Attribute news and X claims to dated source links; do not
    present a post's claim as independently verified news.
 
+## Follow-ups
+
+For “这条新闻对我这笔空单有什么影响？” carry the selected position,
+mode, venue, product, market identity, observation time and the original news
+source into the analysis. Use only current authorized evidence. For a News
+follow-up, keep its original session and article. Never send private holdings
+or account references to a public search. If the same ticker identifies
+several positions, resolve the selection before using private evidence.
+A research result, including a directional view, never opens a trade or practice card.
+A later explicit trade request starts the appropriate separately authorized workflow.
+
 ## Final delivery shape
 
 Choose the focus and structure in the user's language. Lead with what the

@@ -1,11 +1,11 @@
 ---
 name: pawpilot-paper-trading
 description: Use when placing or managing Paper orders.
-version: 1.0.3
+version: 1.0.4
 author: David Zhou (@David-0x221Eight), with Hermes Agent
 metadata:
   hermes:
-    tags: [pawpilot, paper-trading, orders, hyperliquid, lighter, orderly]
+    tags: [pawpilot, paper-trading, orders, hyperliquid, lighter, popdex, aster, orderly, injective]
     related_skills: [pawpilot-trading-coach]
     requires_tools: [paper_read, paper_prepare_card]
 ---

@@ -1,6 +1,6 @@
 ---
 name: lighter
-description: Use when the user asks to trade or manage Lighter (lighter.xyz) — e.g. check my Lighter balance, open a long on SOL perp, buy LIT spot, set leverage to 5x, cancel my Lighter orders, open a Lighter account, deposit USDC to Lighter, withdraw from Lighter, fast withdraw, update margin, what is funding on BTC, enable Lighter trading, approve the Lighter transaction fee, or other Lighter account, market-data, order, margin, or deposit/withdraw requests.
+description: Use when the user asks to trade or manage Lighter (lighter.xyz) — e.g. check my Lighter balance, open a long on SOL perp, buy LIT spot, set leverage to 5x, amend or cancel my Lighter orders, reduce or protect a position, open a Lighter account, deposit USDC to Lighter, withdraw from Lighter, fast withdraw, update margin, what is funding on BTC, enable Lighter trading, approve the Lighter transaction fee, or other Lighter account, market-data, order, margin, or deposit/withdraw requests.
 ---
 
 # Lighter
@@ -35,12 +35,16 @@ Pick the matching command group below, then read that reference before acting.
 
 1. Use `purr lighter <command>` for every Lighter action. Do not call Lighter
    APIs or construct signatures yourself.
-2. Before any gateway read or write, ensure trading is enabled. This turn's
+2. Public `market`, `markets`, `order-books`, `order-book-depth` and `candles`
+   need no wallet, account or trading integration. Use these for public analysis.
+   Never enable trading, open an account or prepare an order to answer a
+   research question. Before an account-scoped gateway read or write, ensure
+   trading is enabled. This turn's
    venue readiness reports it as the `enable` step; run `purr lighter status`
    unless that step is `complete` (including when this turn has no readiness
    block), or to verify an `enable`. If disabled,
    explain and obtain confirmation, then `enable` — never enable silently.
-   Only `status`, `enable`, and `disable` work while trading is off.
+   The public reads above remain available while trading is off.
 3. When readiness `open_account` is not complete, treat `purr lighter account`
    as the detailed readiness call. Branch on
    `status` (`account_opening_required` → `initializing` →
