@@ -1,7 +1,7 @@
 ---
 name: popdex
 description: Use for PopDEX (PopDEX 永续、盘口、仓位、模拟盘或实盘) USDT perpetual markets, order books, position analysis, user-directed orders, amendments, cancellations and receipts via Terminal or purr popdex.
-version: 1.1.0
+version: 1.1.1
 metadata:
   hermes:
     tags: [pawpilot, popdex, perpetuals]
@@ -16,6 +16,7 @@ side effect of answering a market question.
 
 | Request | Workflow |
 | --- | --- |
+| Current mark price | In Terminal use `pawpilot_position_research` with market facts for this perpetual. A depth quote cannot establish the mark. Report unavailable data explicitly. |
 | “PopDEX 上有 ETH 永续吗？” or “Show the kPEPE book” | [Contract and depth](references/markets.md) |
 | “Analyze my PopDEX exposure after the news” | Use the current Run's authorized position or holdings research and `pawpilot-financial-analysis`. Keep private facts out of public searches. |
 | User asks for a Paper order or a Live preview | [Account and order boundaries](references/terminal.md) |

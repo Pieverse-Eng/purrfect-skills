@@ -2,7 +2,7 @@
 name: pawpilot-terminal
 description: Use when users request Paper trading, coaching, plans, preferences, trade reviews or exchange operations through PawPilot.
 metadata:
-  version: 3.2.1
+  version: 3.2.2
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_task_status]
@@ -20,6 +20,10 @@ For an explicit completed round trip in chat, use the trade review tool with
 closedOnly=true when supported. For the newest trade, check recent executions
 before describing an older close. A fill can still be open.
 A Terminal action supplies the scope. In chat omit filters unless requested.
+For a current mark, use `pawpilot_position_research` with profile `facts`
+and a market target naming the requested venue, product and symbol. Report
+the observed mark and its timestamp. If unavailable, say so. Neither book
+depth nor a prior alert establishes a current mark or a new crossing.
 For deep market, news and X analysis use the position research workflow.
 Holdings returns facts only. For the other topics the host attaches evidence and controls. Check publication
 status, then give one natural answer. Never send a second panel, write out
