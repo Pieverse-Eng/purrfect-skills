@@ -2,7 +2,7 @@
 name: pawpilot-terminal
 description: Use when users request Paper trading, coaching, plans, preferences, trade reviews or exchange operations through PawPilot.
 metadata:
-  version: 3.2.0
+  version: 3.2.1
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_task_status]
@@ -13,9 +13,12 @@ metadata:
 
 When available, use `pawpilot_paper_coach` for Paper coaching. Choose the topic
 by meaning. Use holdings for current facts, latest_trade for the latest
-perpetual close, performance for outcomes, live_readiness for a Paper-only
+execution on the named perpetual market, performance for outcomes, live_readiness for a Paper-only
 assessment and reminder for an editable proposal on the last review. A request
 to evaluate Live readiness is not a request to access a Live account.
+For an explicit completed round trip in chat, use the trade review tool with
+closedOnly=true when supported. For the newest trade, check recent executions
+before describing an older close. A fill can still be open.
 A Terminal action supplies the scope. In chat omit filters unless requested.
 For deep market, news and X analysis use the position research workflow.
 Holdings returns facts only. For the other topics the host attaches evidence and controls. Check publication
@@ -63,7 +66,7 @@ and its review/navigation action. If the user requested analysis, provide that a
 | Prepare a Paper order draft | pawpilot-paper-trade-prepare | paper-trade prepare |
 | Check an existing Paper draft | pawpilot-paper-trade-check | paper-trade check |
 | Discuss or save a Paper plan | pawpilot-paper-trade-plan | paper-trade plan-save, only when saving is requested |
-| Review a closed Paper trade | pawpilot-paper-trade-review | paper-trade review |
+| Review an open or closed Paper trade | pawpilot-paper-trade-review | paper-trade review |
 | Go to Paper practice | pawpilot-paper-trade-practice | paper-trade invite |
 | Read a holding or investigate external evidence | pawpilot-position-deep-research | position research |
 | Recover earlier work | no extra Skill | task status |
