@@ -13,6 +13,10 @@ contract such as kPEPE has its own units. Never synthesize an ID from a
 ticker, convert it to PEPE, or treat a ticker match as verified equivalence.
 If several contracts fit, use the user's exact choice before continuing.
 
+For a mark price in Terminal, request market facts for this contract and
+use the mark field and its own time. If it is missing or stale, report
+the gap. A bid, ask, midpoint or last trade cannot confirm a mark crossing.
+
 For public depth, use the Terminal's market facts if they already cover it.
 Otherwise, where the installed CLI advertises the command in `purr popdex --help`,
 use the returned selectors verbatim.

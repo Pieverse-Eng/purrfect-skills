@@ -1,8 +1,8 @@
 ---
 name: pawpilot-paper-trade-review
-description: Use to review an ended Paper trade with actual costs.
+description: Review the latest Paper execution, open position or completed trade with actual costs.
 metadata:
-  version: 3.2.2
+  version: 3.3.0
   hermes:
     tags: [pawpilot, terminal, runtime-v3]
     requires_tools: [pawpilot_paper_trade_review]
@@ -11,7 +11,7 @@ metadata:
 
 # Review a closed Paper trade
 
-For a selected perpetual review or the latest perpetual close, prefer
+For a selected perpetual review or the latest execution on a named perpetual market, prefer
 `pawpilot_paper_coach` with topic latest_trade when offered. For a Terminal
 button pass the topic alone. In chat include only the requested venue and pair.
 A flat position does not mean there is no history. Use the recorded net and
@@ -20,6 +20,17 @@ topic reminder and supply lesson in the user's language. Never enable it.
 This tool handles publication. Check the receipt and interpret the result once
 in your own words. Skip the manual publication steps below. Never repeat
 unchanged failed arguments or switch to a different trade on failure.
+
+When the latest execution is newer than the last close, lead with that fill.
+Use currentPosition for remaining size and unrealized PnL. If absent, check
+holdings on the same account and market. Keep recorded fees separate. Never
+reuse an older exit or attach its review card. A missing close alone cannot
+establish the current size or final result.
+
+For a conditional fill, distinguish the configured threshold, observed mark
+and actual execution price. Compare the fill with the mark using fillVsMark
+or fillMinusMark. A fill at the mark can differ from the threshold. Do not
+infer slippage or manual submission from missing evidence.
 
 Start with what explains this trade's outcome or answers the user's question.
 Keep the identifiers required below in tool arguments only. Refer to the trade
@@ -35,7 +46,9 @@ venue, product and period. Preserve "all Aster perpetual accounts" or "all Paper
 spot accounts" by leaving the account and market unset. Include a symbol only
 when requested. A chart selection is not required. A bounded candidate
 list identifies the requested trade; its length does not turn the request into a
-multi-trade review. For "just closed" or "latest", compare actual closedAt values
+multi-trade review. For an explicit completed perpetual trade or round trip in chat,
+use the trade review tool with closedOnly=true when supported. Only then
+select the latest matching close by comparing actual closedAt values
 within the requested scope and the returned coverage. Ask which trade only when
 the user's request still leaves multiple candidates ambiguous. Follow a cursor
 only when needed to locate that trade; a bounded page is not all history.
