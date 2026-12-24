@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Hosted DI research client. All requests use the platform instance proxy."""
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import sys
+import socket
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from http.client import HTTPException
+
+DISCLAIMER = '第三方 DI 提供的 AI 模拟 KOL 视角、非本人真实发言、不构成投资建议'
+MAX_BYTES = 2 * 1024 * 1024
+CODES = {'DI_NOT_CONFIGURED', 'DI_INVALID_REQUEST', 'DI_FORBIDDEN',
+         'DI_PAYMENT_REQUIRED', 'DI_UPGRADE_REQUIRED', 'DI_RATE_LIMITED',
+         'DI_UNAVAILABLE', 'DI_TIMEOUT', 'DI_RESPONSE_TOO_LARGE', 'DI_UPSTREAM_ERROR'}
+
+
+class Failure(Exception):
+    pass
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def timestamp(value):
+    if not isinstance(value, str) or not re.fullmatch(
+            r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)', value):
+        raise Failure('invalid_timestamp')
+    try:
+        return dt.datetime.fromisoformat(value.replace('Z', '+00:00'))
+    except ValueError:
+        raise Failure('invalid_timestamp') from None
+
+
+def payload(args):
+    if (not args.question.strip() or not args.market.strip() or
+            not re.fullmatch(r'[A-Za-z0-9_.:-]{1,160}', args.market) or
+            not re.fullmatch(r'(?:0(?:\.\d+)?|1(?:\.0+)?)', args.odds) or
+            len(args.kol) > 3 or any(not re.fullmatch('[a-zA-Z0-9_]{1,15}', k) for k in args.kol)):
+        raise Failure('invalid_market_or_question')
+    if timestamp(args.quoted_at) > dt.datetime.now(dt.timezone.utc):
+        raise Failure('future_quote')
+    question = (f'{args.venue} market {args.market}, {args.outcome} {args.side} '
+                f'{args.odds} (0-1), observed {args.quoted_at}.\n{args.question.strip()}')
+    if len(question) > 2000 or '\x00' in question:
+        raise Failure('invalid_question_length_or_content')
+    body = {'question': question, 'stream': False}
+    if args.kol:
+        body['kol_handles'] = args.kol
+    if args.lang:
+        body['lang'] = args.lang
+    return body
+
+
+def runtime(env):
+    base, token, instance = (env.get(name, '').strip()
+                             for name in ('WALLET_API_URL', 'WALLET_API_TOKEN', 'INSTANCE_ID'))
+    if any(not v or '*' in v or any(ch in v for ch in '\r\n') for v in (base, token, instance)):
+        raise Failure('hosted_instance_required')
+    try:
+        url = urllib.parse.urlsplit(base)
+        if (url.scheme not in ('http', 'https') or not url.hostname or
+                url.username is not None or url.query or url.fragment or
+                str(uuid.UUID(instance)) != instance.lower()):
+            raise ValueError()
+        _ = url.port
+    except ValueError:
+        raise Failure('invalid_runtime') from None
+    return base.rstrip('/') + '/v1/instances/' + instance.lower() + '/di/', token, instance.lower()
+
+
+def call(args, env):
+    base, token, instance = runtime(env)
+    paths = {'ask': 'ask/runs', 'kols': 'ask/kols', 'health': 'health'}
+    path = paths[args.command]
+    headers = {'Authorization': 'Bearer ' + token, 'Accept': 'application/json',
+               'X-DI-Client': 'di-roundtable-skill/1.0.0'}
+    data = None
+    if args.command == 'ask':
+        data = json.dumps(payload(args), ensure_ascii=False).encode()
+        headers['Content-Type'] = 'application/json'
+        headers['Idempotency-Key'] = hashlib.sha256(instance.encode()).hexdigest()[:32] + ':' + str(uuid.uuid4())
+    elif args.command == 'kols' and args.track:
+        path += '?' + urllib.parse.urlencode({'track': args.track})
+    request = urllib.request.Request(base + path, data=data, headers=headers)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    try:
+        with opener.open(request, timeout=65) as response:
+            if response.status != 200 or response.headers.get_content_type() != 'application/json':
+                raise Failure('invalid_platform_response')
+            raw = response.read(MAX_BYTES + 1)
+            if len(raw) > MAX_BYTES:
+                raise Failure('DI_RESPONSE_TOO_LARGE')
+            result = json.loads(raw)
+            if not isinstance(result, dict) or token in json.dumps(result, allow_nan=False):
+                raise Failure('invalid_platform_response')
+            return result
+    except urllib.error.HTTPError as error:
+        code = {401: 'DI_FORBIDDEN', 403: 'DI_FORBIDDEN', 402: 'DI_PAYMENT_REQUIRED',
+                426: 'DI_UPGRADE_REQUIRED', 429: 'DI_RATE_LIMITED', 503: 'DI_UNAVAILABLE',
+                504: 'DI_TIMEOUT'}.get(error.code, 'DI_UPSTREAM_ERROR')
+        try:
+            with error:
+                candidate = json.loads(error.read(4096))['error']['code']
+                if candidate in CODES:
+                    code = candidate
+        except (ValueError, KeyError, TypeError, OSError, HTTPException, RecursionError):
+            pass
+        raise Failure(code) from None
+    except urllib.error.URLError as error:
+        if isinstance(error.reason, (TimeoutError, socket.timeout)):
+            raise Failure('DI_TIMEOUT') from None
+        raise Failure('DI_UNAVAILABLE') from None
+    except (TimeoutError, socket.timeout):
+        raise Failure('DI_TIMEOUT') from None
+
+
+def result(args, response):
+    if args.command == 'health':
+        return {'status': response.get('status'), 'facts_as_of': response.get('facts_as_of')}
+    data = response.get('data')
+    if args.command == 'kols':
+        if not isinstance(data, list):
+            raise Failure('invalid_catalog')
+        return {'personas': data}
+    if not isinstance(data, dict) or data.get('status') != 'completed':
+        raise Failure('incomplete_run')
+    report = data.get('report')
+    if (not isinstance(report, dict) or not isinstance(report.get('conclusion'), str)
+            or not report['conclusion'].strip()):
+        raise Failure('invalid_report')
+    facts = report.get('facts_as_of') or data.get('facts_as_of')
+    if (timestamp(facts) > dt.datetime.now(dt.timezone.utc) or
+            (data.get('facts_as_of') and timestamp(data['facts_as_of']) != timestamp(facts))):
+        raise Failure('inconsistent_facts_as_of')
+    return {'disclaimer': DISCLAIMER, 'facts_as_of': facts, 'report': report,
+            'quoted_at': args.quoted_at, 'next': 'Offer a fresh platform order preview only.'}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest='command', required=True)
+    sub.add_parser('health')
+    sub.add_parser('kols').add_argument('--track')
+    ask = sub.add_parser('ask')
+    ask.add_argument('--venue', required=True, choices=['platform-predict', 'dflow'])
+    ask.add_argument('--market', required=True)
+    ask.add_argument('--outcome', required=True, choices=['YES', 'NO'])
+    ask.add_argument('--side', required=True, choices=['bid', 'ask'])
+    ask.add_argument('--odds', required=True)
+    ask.add_argument('--quoted-at', required=True)
+    ask.add_argument('--question', required=True)
+    ask.add_argument('--kol', action='append', default=[])
+    ask.add_argument('--lang', choices=['en', 'zh'])
+    args = parser.parse_args(argv)
+    try:
+        answer = result(args, call(args, os.environ))
+        print(json.dumps({'ok': True, **answer}, ensure_ascii=False, allow_nan=False))
+        return 0
+    except Failure as failure:
+        reason = str(failure)
+    except (OSError, ValueError, RecursionError, TypeError, OverflowError, HTTPException):
+        reason = 'invalid_or_unavailable_response'
+    print(json.dumps({'ok': False, 'error': reason, 'fallback': ['search_web', 'surf']}))
+    return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
