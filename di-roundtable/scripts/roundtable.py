@@ -15,6 +15,7 @@ import uuid
 from http.client import HTTPException
 
 DISCLAIMER = '第三方 DI 提供的 AI 模拟 KOL 视角、非本人真实发言、不构成投资建议'
+STANCES = ('bullish', 'neutral', 'bearish', 'conditional')
 MAX_BYTES = 2 * 1024 * 1024
 CODES = {'DI_NOT_CONFIGURED', 'DI_INVALID_REQUEST', 'DI_FORBIDDEN',
          'DI_PAYMENT_REQUIRED', 'DI_UPGRADE_REQUIRED', 'DI_RATE_LIMITED',
@@ -123,6 +124,47 @@ def call(args, env):
         raise Failure('DI_TIMEOUT') from None
 
 
+def valid_avatar_uri(value):
+    # Validate the URI locally. Never resolve or fetch a provider-supplied avatar.
+    if (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+", value)
+            or re.search(r'%(?![0-9a-fA-F]{2})', value)):
+        return False
+    try:
+        uri = urllib.parse.urlsplit(value)
+        _ = uri.port
+    except ValueError:
+        return False
+    return bool(uri.scheme and (uri.scheme not in ('http', 'https') or uri.hostname))
+
+
+def valid_position(position):
+    # ReportKOLPosition has no required properties. Validate each declared
+    # property when present, including nulls, without rejecting extensions.
+    if not isinstance(position, dict):
+        return False
+    for field in ('handle', 'display_name', 'stance_label', 'summary'):
+        if field in position and not isinstance(position[field], str):
+            return False
+    if 'stance' in position and position['stance'] not in STANCES:
+        return False
+    return 'avatar_url' not in position or valid_avatar_uri(position['avatar_url'])
+
+
+def valid_report(report):
+    if not isinstance(report, dict):
+        return False
+    version = report.get('schema_version')
+    conclusion = report.get('conclusion')
+    positions = report.get('kol_positions')
+    consensus = report.get('consensus')
+    return (type(version) is int and version == 2
+            and report.get('lang') in ('en', 'zh')
+            and report.get('overall_stance') in STANCES
+            and isinstance(conclusion, str) and bool(conclusion.strip())
+            and isinstance(positions, list) and all(valid_position(p) for p in positions)
+            and isinstance(consensus, list) and all(isinstance(item, str) for item in consensus))
+
+
 def result(args, response):
     if args.command == 'health':
         return {'status': response.get('status'), 'facts_as_of': response.get('facts_as_of')}
@@ -134,8 +176,7 @@ def result(args, response):
     if not isinstance(data, dict) or data.get('status') != 'completed':
         raise Failure('incomplete_run')
     report = data.get('report')
-    if (not isinstance(report, dict) or not isinstance(report.get('conclusion'), str)
-            or not report['conclusion'].strip()):
+    if not valid_report(report):
         raise Failure('invalid_report')
     facts = report.get('facts_as_of') or data.get('facts_as_of')
     if (timestamp(facts) > dt.datetime.now(dt.timezone.utc) or

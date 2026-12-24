@@ -17,8 +17,14 @@ ENV = {'INSTANCE_ID': INSTANCE, 'WALLET_API_TOKEN': 'fixture-' + str(uuid.uuid4(
 WHEN = '2026-01-01T14:00:00Z'
 ASK = ['ask', '--venue', 'platform-predict', '--market', '125', '--outcome', 'YES',
        '--side', 'ask', '--odds', '0.57', '--quoted-at', WHEN, '--question', 'What changes?']
-REPORT = {'data': {'status': 'completed', 'facts_as_of': WHEN,
-                   'report': {'conclusion': 'Fixture only'}}}
+POSITION = {'handle': 'fixture', 'display_name': 'Test persona',
+            'avatar_url': 'https://example.invalid/fixture.jpg', 'stance': 'neutral',
+            'stance_label': 'Neutral', 'summary': 'Fixture only'}
+V2 = {'schema_version': 2, 'lang': 'en', 'overall_stance': 'conditional',
+      'conclusion': 'Fixture only', 'consensus': ['Test only'],
+      'kol_positions': [POSITION, {'handle': 'second', 'stance': 'bullish'},
+                        {'handle': 'third', 'stance': 'bearish'}]}
+REPORT = {'data': {'status': 'completed', 'facts_as_of': WHEN, 'report': V2}}
 
 
 class Response(BytesIO):
@@ -56,6 +62,8 @@ class ClientTest(unittest.TestCase):
         self.assertFalse(body['stream'])
         self.assertEqual(body['kol_handles'], ['0xSun'])
         self.assertIn(f'platform-predict market 125, YES ask 0.57 (0-1), observed {WHEN}', body['question'])
+        self.assertIs(result['ok'], True)
+        self.assertEqual(result['report'], V2)
         self.assertEqual(result['facts_as_of'], WHEN)
         self.assertEqual(result['disclaimer'], '第三方 DI 提供的 AI 模拟 KOL 视角、非本人真实发言、不构成投资建议')
         self.assertIn('preview', result['next'])
@@ -76,14 +84,71 @@ class ClientTest(unittest.TestCase):
         for env in [{}, dict(ENV, INSTANCE_ID='../'), dict(ENV, WALLET_API_URL='https://user@other.invalid')]:
             self.assertIsNone(self.run_client(ASK, env=env)[1])
 
+    def assert_withheld(self, data):
+        result, request = self.run_client(ASK, {'data': data})
+        self.assertIsNotNone(request)  # run_client also asserts exactly one call
+        self.assertIs(result['ok'], False)
+        self.assertNotIn('report', result)
+        self.assertNotIn('next', result)
+        self.assertEqual(result['fallback'], ['search_web', 'surf'])
+        return result['error']
+
+    def assert_invalid_report(self, report):
+        self.assertEqual(self.assert_withheld(dict(REPORT['data'], report=report)), 'invalid_report')
+
+    def test_required_fields(self):
+        self.assert_invalid_report({'conclusion': 'Fixture only'})
+        for field in V2:
+            with self.subTest(missing=field):
+                self.assert_invalid_report({k: v for k, v in V2.items() if k != field})
+
+    def test_invalid_report_values(self):
+        cases = {
+            'schema_version': ['2', 2.0, 1, 3, True, False, None],
+            'lang': [None, ['zh'], 'fr', 'EN'],
+            'overall_stance': [None, {}, 'unknown', 'BULLISH'],
+            'conclusion': [None, 33, '', '  '],
+            'kol_positions': [None, 'text', {}, [POSITION, 13], [None], [['nested']]],
+            'consensus': [None, {}, 'text', ['valid', 13], [False], [None], [[]]],
+        }
+        for field, values in cases.items():
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    self.assert_invalid_report(dict(V2, **{field: value}))
+
+    def test_invalid_position_fields(self):
+        for field in POSITION:
+            for value in [None, 7, True, [], {}]:
+                with self.subTest(field=field, value=value):
+                    invalid = dict(POSITION, **{field: value})
+                    self.assert_invalid_report(dict(V2, kol_positions=[POSITION, invalid]))
+        for invalid in [{'stance': 'unknown'}, {'stance': 'Neutral'}, {'avatar_url': 'relative'},
+                        {'avatar_url': 'https://'}, {'avatar_url': 'https://bad host/img'},
+                        {'avatar_url': 'https://example.invalid/%xx'}]:
+            with self.subTest(position=invalid):
+                self.assert_invalid_report(dict(V2, kol_positions=[invalid]))
+
+    def test_valid_variants_preserve_original_time(self):
+        same_time = '2026-01-01T15:00:00+01:00'
+        for stance in ['bullish', 'neutral', 'bearish', 'conditional']:
+            with self.subTest(stance=stance):
+                report = dict(V2, lang='zh', overall_stance=stance, facts_as_of=same_time,
+                              kol_positions=[{'stance': stance}], consensus=[])
+                result, _ = self.run_client(ASK, {'data': dict(REPORT['data'], report=report)})
+                self.assertIs(result['ok'], True)
+                self.assertEqual(result['facts_as_of'], same_time)
+                self.assertEqual(result['report'], report)
+                self.assertEqual(result['disclaimer'], di.DISCLAIMER)
+
     def test_withhold_unverified_reports(self):
-        for item in [{}, {'status': 'failed'}, {'status': 'completed', 'report': {'conclusion': 'x'}},
+        for item in [{}, dict(REPORT['data'], status='failed'),
+                     dict(REPORT['data'], status='in_progress'),
+                     {'status': 'completed', 'report': V2},
                      dict(REPORT['data'], facts_as_of='invalid'),
                      dict(REPORT['data'], facts_as_of='2100-01-01T00:00:00Z'),
-                     dict(REPORT['data'], report={'conclusion': ENV['WALLET_API_TOKEN']})]:
-            result, _ = self.run_client(ASK, {'data': item})
-            self.assertNotIn('report', result)
-            self.assertEqual(result['fallback'], ['search_web', 'surf'])
+                     dict(REPORT['data'], report=dict(V2, facts_as_of='2026-01-01T13:00:00Z')),
+                     dict(REPORT['data'], report=dict(V2, conclusion=ENV['WALLET_API_TOKEN']))]:
+            self.assert_withheld(item)
 
     def test_never_echo_errors_or_retry(self):
         for status in (402, 426, 429, 503, 504):
