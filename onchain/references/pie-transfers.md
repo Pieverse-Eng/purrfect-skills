@@ -15,6 +15,19 @@ Sui transfer, ask for the recipient's raw Sui address and follow
 Arc transfers are unavailable on runtime-guarded on-demand routes; report the
 platform rejection without bypassing the guard.
 
+## Ink (57073)
+
+For a same-chain transfer, confirm the recipient, Ink network, asset and amount
+before sending. Use the recipient's hosted EVM address resolved by `.pie`.
+There is no automatic bridge or gas sponsorship. The sending wallet must hold
+native ETH on Ink for gas, including when sending a stablecoin.
+Omit `--token` for native ETH. For USDT0, USDC or USDC.e, pass the exact
+[Ink contract](../SKILL.md#ink-chain-id-57073) and `--decimals 6`. Never
+substitute USDC.e for USDC. Respect wallet policy and provider refusals.
+A hash shows submission. Verify the receipt on the
+[Ink explorer](https://explorer.inkonchain.com) before reporting success.
+Resolve any uncertain result before retrying.
+
 ## Syntax
 
 ```bash
@@ -30,7 +43,7 @@ purr .pie transfer --channel telegram --account <telegram_username> --amount <am
 | `--channel telegram` | Required when not using `--pie` | Selects Telegram account lookup for the recipient. |
 | `--account <telegram_username>` | Required with `--channel telegram` | The Telegram username paired to the recipient Pie identity, with or without `@`. |
 | `--amount <amount>` | Required | Human-readable amount to send, such as `0.01` or `10`. |
-| `--chain-id <chain_id>` | Required | Numeric EVM chain ID, such as `56` for BNB Smart Chain, `10` for OP Mainnet, `130` for Unichain, `143` for Monad, `196` for X Layer, or `4663` for Robinhood Chain. |
+| `--chain-id <chain_id>` | Required | Numeric EVM chain ID, such as `56` for BNB Smart Chain, `10` for OP Mainnet, `130` for Unichain, `143` for Monad, `196` for X Layer, `4663` for Robinhood Chain, or `57073` for Ink. |
 | `--token <ticker_or_address>` | Optional | Token to send. Omit for the native coin. Accepts a known ticker such as `USDT`, or a raw token contract address. |
 | `--decimals <n>` | Optional | Token decimals override when the token needs an explicit decimal value. |
 | `--chain-type ethereum` | Optional | Direct `.pie` transfers currently target EVM recipients; omit this unless you need to be explicit. |
@@ -46,6 +59,10 @@ purr .pie transfer --pie <handle>.pie --amount 0.01 --chain-id 10               
 purr .pie transfer --pie <handle>.pie --amount 0.01 --chain-id 130                        # native ETH on Unichain to a Pie handle
 purr .pie transfer --pie <handle>.pie --amount 1.25 --chain-id 5042                      # native USDC on Arc to a Pie handle
 purr .pie transfer --pie <handle>.pie --amount 1.25 --chain-id 5042 --token <CA> --decimals <n>  # ERC-20 on Arc; use contract decimals
+purr .pie transfer --pie <handle>.pie --amount 0.01 --chain-id 57073                     # native ETH on Ink
+purr .pie transfer --pie <handle>.pie --amount 1 --chain-id 57073 --token 0x0200c29006150606b650577bbe7b6248f58470c1 --decimals 6  # USDT0 on Ink
+purr .pie transfer --pie <handle>.pie --amount 1 --chain-id 57073 --token 0x2d270e6886d130d724215a266106e6832161eaed --decimals 6  # USDC on Ink
+purr .pie transfer --pie <handle>.pie --amount 1 --chain-id 57073 --token 0xf1815bd50389c46847f0bda824ec8da914045d14 --decimals 6  # USDC.e on Ink
 purr .pie transfer --pie <handle>.pie --amount 0.01 --chain-id 4663                       # native ETH on Robinhood Chain to a Pie handle
 purr .pie transfer --pie <handle>.pie --amount 1 --chain-id 4663 --token 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168 --decimals 6  # USDG on Robinhood Chain to a Pie handle
 purr .pie transfer --channel telegram --account <username> --amount 0.01 --chain-id 56    # native BNB on BSC to a Telegram-paired Pie identity

@@ -29,6 +29,7 @@ reference. Common chain IDs:
 | Base | 8453 | ETH |
 | Arc Mainnet | 5042 | USDC (native, 18 decimals) |
 | Robinhood Chain | 4663 | ETH |
+| Ink | 57073 | ETH |
 | Soneium | 1868 | ETH |
 | Arbitrum One | 42161 | ETH |
 | Polygon | 137 | MATIC |
@@ -78,6 +79,29 @@ reference. Common chain IDs:
 
 Both rows represent the same balance, which also pays gas; do not add them
 together.
+
+### Ink (chain ID 57073)
+
+For an Ink deposit, use the hosted EVM `0x` address returned by
+`purr wallet address --chain-type ethereum --chain-id 57073`.
+Tell the sender to select Ink. The address is shared across EVM networks,
+but balances are separate and deposits do not bridge automatically.
+Check native ETH with `purr wallet balance --chain-type ethereum --chain-id 57073`.
+Omit `--token` for ETH. The wallet needs its own native ETH on Ink for gas,
+including stablecoin transfers. Gas is not sponsored.
+
+| Asset | Ink contract | Decimals |
+| --- | --- | ---: |
+| ETH (gas) | native | 18 |
+| WETH | `0x4200000000000000000000000000000000000006` | 18 |
+| USDT0 | `0x0200c29006150606b650577bbe7b6248f58470c1` | 6 |
+| USDC | `0x2d270e6886d130d724215a266106e6832161eaed` | 6 |
+| USDC.e (bridged) | `0xf1815bd50389c46847f0bda824ec8da914045d14` | 6 |
+
+Use the numeric chain ID and full token contracts with older CLI versions.
+Confirm whether the user means USDC or USDC.e if unclear. WETH is a separate
+token and cannot pay gas. A balance lookup does not authorize a withdrawal.
+Check transactions on the [Ink explorer](https://explorer.inkonchain.com).
 
 ### Common Token Addresses (Soneium, chain ID 1868)
 
