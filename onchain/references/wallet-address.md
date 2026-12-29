@@ -2,8 +2,17 @@
 
 Use this section when the user needs their wallet address. Choose EVM for
 EVM-compatible chains such as BSC, Monad, Ethereum, Base, Arc Mainnet, Robinhood Chain,
-Soneium, Arbitrum, OP Mainnet, Unichain, and Polygon. Choose Solana for Solana.
+Ink (57073), Injective EVM (1776), Soneium, Arbitrum, OP Mainnet, Unichain, and Polygon.
+Choose Solana for Solana.
 Choose Sui for Sui; it is a separate wallet whose address is `0x` + 64 hex.
+
+For Ink deposits, reuse the hosted EVM `0x` address. Return the full address
+from a successful lookup and specify **Ink (57073)** as the sending network.
+The same address on another chain has a separate balance. There is no automatic
+bridge. Never substitute a token contract for the deposit address.
+
+Injective EVM (1776) also uses this hosted EVM wallet. Use the full `0x`
+address for EVM commands. The `inj1` form encodes the same account.
 
 ## Workflow
 
@@ -28,6 +37,8 @@ purr wallet address [--chain-type <ethereum|solana|sui>] [--chain-id <chain_id>]
 
 ```bash
 purr wallet address --chain-type ethereum # EVM wallet address
+purr wallet address --chain-type ethereum --chain-id 57073  # Ink
+purr wallet address --chain-type ethereum --chain-id 1776   # Injective EVM
 purr wallet address --chain-type solana   # Solana wallet address
 purr wallet address --chain-type sui      # Sui wallet address (0x + 64 hex)
 ```

@@ -16,6 +16,14 @@ Use balances to inspect native coin or token holdings on a specific chain.
 5. Run the matching balance command.
 6. Return the balance, token symbol, chain, and wallet address if present.
 
+## Ink (57073)
+
+Use `--chain-type ethereum --chain-id 57073` with no `--token` for native ETH
+(18 decimals). Only native ETH on Ink can pay gas. WETH is a separate ERC-20.
+For stablecoins, use the exact [Ink contract](../SKILL.md#ink-chain-id-57073).
+USDT0, USDC and USDC.e each have 6 decimals. Report USDC and USDC.e separately.
+Use numeric IDs and full contracts if the installed CLI lacks Ink aliases.
+
 ## Syntax
 
 ```bash
@@ -39,6 +47,10 @@ purr wallet balance --token USDC --chain-id 143                            # USD
 purr wallet balance --chain-type ethereum --chain-id 10                    # native ETH on OP Mainnet
 purr wallet balance --chain-type ethereum --chain-id 130                   # native ETH on Unichain
 purr wallet balance --chain-type ethereum --chain-id 8453                  # native ETH on Base
+purr wallet balance --chain-type ethereum --chain-id 57073                 # native ETH on Ink
+purr wallet balance --chain-id 57073 --token 0x0200c29006150606b650577bbe7b6248f58470c1  # USDT0 on Ink
+purr wallet balance --chain-id 57073 --token 0x2d270e6886d130d724215a266106e6832161eaed  # USDC on Ink
+purr wallet balance --chain-id 57073 --token 0xf1815bd50389c46847f0bda824ec8da914045d14  # USDC.e on Ink
 purr wallet balance --chain soneium                                      # native ETH on Soneium (1868)
 purr wallet balance --chain soneium --token WETH                         # WETH on Soneium
 purr wallet balance --chain soneium --token USDC.e                       # bridged USDC on Soneium
