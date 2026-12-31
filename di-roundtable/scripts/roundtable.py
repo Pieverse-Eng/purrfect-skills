@@ -42,15 +42,21 @@ def timestamp(value):
 
 
 def payload(args):
-    if (not args.question.strip() or not args.market.strip() or
-            not re.fullmatch(r'[A-Za-z0-9_.:-]{1,160}', args.market) or
-            not re.fullmatch(r'(?:0(?:\.\d+)?|1(?:\.0+)?)', args.odds) or
-            len(args.kol) > 3 or any(not re.fullmatch('[a-zA-Z0-9_]{1,15}', k) for k in args.kol)):
+    question = args.question.strip()
+    if (not question or len(args.kol) > 3 or
+            any(not re.fullmatch('[a-zA-Z0-9_]{1,15}', k) for k in args.kol)):
         raise Failure('invalid_market_or_question')
-    if timestamp(args.quoted_at) > dt.datetime.now(dt.timezone.utc):
-        raise Failure('future_quote')
-    question = (f'{args.venue} market {args.market}, {args.outcome} {args.side} '
-                f'{args.odds} (0-1), observed {args.quoted_at}.\n{args.question.strip()}')
+    quote = (args.venue, args.market, args.outcome, args.side, args.odds, args.quoted_at)
+    if any(value is not None for value in quote):
+        if None in quote:
+            raise Failure('incomplete_quote')
+        if (not re.fullmatch(r'[A-Za-z0-9_.:-]{1,160}', args.market) or
+                not re.fullmatch(r'(?:0(?:\.\d+)?|1(?:\.0+)?)', args.odds)):
+            raise Failure('invalid_market_or_question')
+        if timestamp(args.quoted_at) > dt.datetime.now(dt.timezone.utc):
+            raise Failure('future_quote')
+        question = (f'{args.venue} market {args.market}, {args.outcome} {args.side} '
+                    f'{args.odds} (0-1), observed {args.quoted_at}.\n{question}')
     if len(question) > 2000 or '\x00' in question:
         raise Failure('invalid_question_length_or_content')
     body = {'question': question, 'stream': False}
@@ -183,7 +189,9 @@ def result(args, response):
             (data.get('facts_as_of') and timestamp(data['facts_as_of']) != timestamp(facts))):
         raise Failure('inconsistent_facts_as_of')
     return {'disclaimer': DISCLAIMER, 'facts_as_of': facts, 'report': report,
-            'quoted_at': args.quoted_at, 'next': 'Offer a fresh platform order preview only.'}
+            'quoted_at': args.quoted_at,
+            'next': 'Offer a fresh platform order preview only.' if args.quoted_at else
+                    'Present the simulated views without market odds.'}
 
 
 def main(argv=None):
@@ -192,12 +200,12 @@ def main(argv=None):
     sub.add_parser('health')
     sub.add_parser('kols').add_argument('--track')
     ask = sub.add_parser('ask')
-    ask.add_argument('--venue', required=True, choices=['platform-predict', 'dflow'])
-    ask.add_argument('--market', required=True)
-    ask.add_argument('--outcome', required=True, choices=['YES', 'NO'])
-    ask.add_argument('--side', required=True, choices=['bid', 'ask'])
-    ask.add_argument('--odds', required=True)
-    ask.add_argument('--quoted-at', required=True)
+    ask.add_argument('--venue', choices=['platform-predict', 'dflow'])
+    ask.add_argument('--market')
+    ask.add_argument('--outcome', choices=['YES', 'NO'])
+    ask.add_argument('--side', choices=['bid', 'ask'])
+    ask.add_argument('--odds')
+    ask.add_argument('--quoted-at')
     ask.add_argument('--question', required=True)
     ask.add_argument('--kol', action='append', default=[])
     ask.add_argument('--lang', choices=['en', 'zh'])
