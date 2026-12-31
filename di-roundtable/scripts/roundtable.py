@@ -14,11 +14,11 @@ import urllib.request
 import uuid
 from http.client import HTTPException
 
-DISCLAIMER = '第三方 DI 提供的 AI 模拟 KOL 视角、非本人真实发言、不构成投资建议'
+DISCLAIMER = 'Third-party DI provides AI-simulated KOL perspectives. These are not statements by the people depicted and do not constitute investment advice.'
 STANCES = ('bullish', 'neutral', 'bearish', 'conditional')
 MAX_BYTES = 2 * 1024 * 1024
 CODES = {'DI_NOT_CONFIGURED', 'DI_INVALID_REQUEST', 'DI_FORBIDDEN',
-         'DI_PAYMENT_REQUIRED', 'DI_UPGRADE_REQUIRED', 'DI_RATE_LIMITED',
+         'DI_PAYMENT_REQUIRED', 'DI_UPGRADE_REQUIRED', 'DI_RATE_LIMITED', 'DI_DAILY_LIMIT',
          'DI_UNAVAILABLE', 'DI_TIMEOUT', 'DI_RESPONSE_TOO_LARGE', 'DI_UPSTREAM_ERROR'}
 
 
@@ -210,7 +210,7 @@ def main(argv=None):
         reason = str(failure)
     except (OSError, ValueError, RecursionError, TypeError, OverflowError, HTTPException):
         reason = 'invalid_or_unavailable_response'
-    print(json.dumps({'ok': False, 'error': reason, 'fallback': ['search_web', 'surf']}))
+    print(json.dumps({'ok': False, 'error': reason, 'fallback': [] if reason == 'DI_DAILY_LIMIT' else ['search_web', 'surf']}))
     return 1
 
 

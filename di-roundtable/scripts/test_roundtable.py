@@ -65,7 +65,7 @@ class ClientTest(unittest.TestCase):
         self.assertIs(result['ok'], True)
         self.assertEqual(result['report'], V2)
         self.assertEqual(result['facts_as_of'], WHEN)
-        self.assertEqual(result['disclaimer'], '第三方 DI 提供的 AI 模拟 KOL 视角、非本人真实发言、不构成投资建议')
+        self.assertEqual(result['disclaimer'], 'Third-party DI provides AI-simulated KOL perspectives. These are not statements by the people depicted and do not constitute investment advice.')
         self.assertIn('preview', result['next'])
 
     def test_reads_and_no_redirect(self):
@@ -149,6 +149,14 @@ class ClientTest(unittest.TestCase):
                      dict(REPORT['data'], report=dict(V2, facts_as_of='2026-01-01T13:00:00Z')),
                      dict(REPORT['data'], report=dict(V2, conclusion=ENV['WALLET_API_TOKEN']))]:
             self.assert_withheld(item)
+
+    def test_daily_limit_is_distinct_from_upstream_throttling(self):
+        for code in ('DI_DAILY_LIMIT', 'DI_RATE_LIMITED'):
+            body = json.dumps({'error': {'code': code}}).encode()
+            error = HTTPError('http://platform.invalid', 429, 'limited', {}, BytesIO(body))
+            result, _ = self.run_client(ASK, error)
+            self.assertEqual(result['error'], code)
+            self.assertEqual(result['fallback'], [] if code == 'DI_DAILY_LIMIT' else ['search_web', 'surf'])
 
     def test_never_echo_errors_or_retry(self):
         for status in (402, 426, 429, 503, 504):
