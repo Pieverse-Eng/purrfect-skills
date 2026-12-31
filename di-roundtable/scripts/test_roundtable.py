@@ -150,6 +150,14 @@ class ClientTest(unittest.TestCase):
                      dict(REPORT['data'], report=dict(V2, conclusion=ENV['WALLET_API_TOKEN']))]:
             self.assert_withheld(item)
 
+    def test_daily_limit_is_distinct_from_upstream_throttling(self):
+        for code in ('DI_DAILY_LIMIT', 'DI_RATE_LIMITED'):
+            body = json.dumps({'error': {'code': code}}).encode()
+            error = HTTPError('http://platform.invalid', 429, 'limited', {}, BytesIO(body))
+            result, _ = self.run_client(ASK, error)
+            self.assertEqual(result['error'], code)
+            self.assertEqual(result['fallback'], [] if code == 'DI_DAILY_LIMIT' else ['search_web', 'surf'])
+
     def test_never_echo_errors_or_retry(self):
         for status in (402, 426, 429, 503, 504):
             secret = ENV['WALLET_API_TOKEN']
