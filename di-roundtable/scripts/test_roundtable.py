@@ -67,6 +67,31 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(result['facts_as_of'], WHEN)
         self.assertEqual(result['disclaimer'], 'Third-party DI provides AI-simulated KOL perspectives. These are not statements by the people depicted and do not constitute investment advice.')
         self.assertIn('preview', result['next'])
+        self.assertEqual(result['quoted_at'], WHEN)
+
+    def test_question_only(self):
+        for question in ('Will Bitcoin set a new all-time high next month?',
+                         'How can public libraries encourage reading?'):
+            with self.subTest(question=question):
+                result, req = self.run_client(['ask', '--question', question])
+                self.assertEqual(req.get_method(), 'POST')
+                self.assertTrue(req.full_url.endswith('/di/ask/runs'))
+                self.assertEqual(json.loads(req.data), {'question': question, 'stream': False})
+                self.assertTrue(result['ok'])
+                self.assertIsNone(result['quoted_at'])
+                self.assertEqual(result['report'], V2)
+                self.assertEqual(result['facts_as_of'], WHEN)
+                self.assertEqual(result['disclaimer'], di.DISCLAIMER)
+                self.assertNotIn('preview', result['next'])
+
+    def test_partial_quotes_never_call_platform(self):
+        pairs = list(zip(ASK[1:-2:2], ASK[2:-2:2]))
+        for mask in range(1, (1 << len(pairs)) - 1):
+            args = [arg for i, pair in enumerate(pairs) if mask & (1 << i) for arg in pair]
+            with self.subTest(args=args):
+                result, req = self.run_client(['ask', *ASK[-2:], *args])
+                self.assertIsNone(req)
+                self.assertEqual(result['error'], 'incomplete_quote')
 
     def test_reads_and_no_redirect(self):
         for args, suffix in [(['health'], 'health'), (['kols', '--track', 'macro'], 'ask/kols?track=macro')]:
