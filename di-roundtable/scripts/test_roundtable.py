@@ -36,8 +36,11 @@ class Response(BytesIO):
 class ClientTest(unittest.TestCase):
     def run_client(self, args, reply=REPORT, env=ENV):
         output = StringIO()
+        now = di.timestamp('2026-01-01T14:05:00Z')
         with patch.dict(di.os.environ, env, clear=True), redirect_stdout(output), \
+                patch.object(di.dt, 'datetime', wraps=di.dt.datetime) as clock, \
                 patch.object(di.urllib.request, 'build_opener') as build:
+            clock.now.return_value = now
             send = build.return_value.open
             if isinstance(reply, Exception):
                 send.side_effect = reply
@@ -68,6 +71,37 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(result['disclaimer'], 'Third-party DI provides AI-simulated KOL perspectives. These are not statements by the people depicted and do not constitute investment advice.')
         self.assertIn('preview', result['next'])
         self.assertEqual(result['quoted_at'], WHEN)
+
+    def test_fresh_and_exactly_five_minutes(self):
+        for observed in ('2026-01-01T14:04:59Z', '2026-01-01T15:00:00+01:00'):
+            with self.subTest(observed=observed):
+                result, req = self.run_client(ASK + ['--quoted-at', observed])
+                self.assertEqual(result['quoted_at'], observed)
+                self.assertIn(f'YES ask 0.57 (0-1), observed {observed}', json.loads(req.data)['question'])
+
+    def test_expired_quote_is_equivalent_to_no_quote(self):
+        plain = ['ask', '--question', 'Will Bitcoin reach a new high next month?', '--lang', 'en']
+        expected, bare = self.run_client(plain)
+        for observed in ('2026-01-01T13:59:59.999999Z', '2026-01-01T08:32:00Z'):
+            with self.subTest(observed=observed):
+                args = ASK[:-2] + ['--market', '5776147', '--quoted-at', observed] + plain[1:]
+                result, req = self.run_client(args)
+                self.assertEqual(req.data, bare.data)
+                self.assertEqual(result, expected)
+                self.assertIsNone(result['quoted_at'])
+                self.assertIn('without odds', result['next'])
+                for value in ('5776147', '0.57', observed):
+                    self.assertNotIn(value, req.data.decode())
+                    self.assertNotIn(value, json.dumps(result))
+
+    def test_future_and_malformed_quotes_are_rejected(self):
+        for field, value, reason in [
+                ('--quoted-at', '2026-01-01T14:05:00.000001Z', 'future_quote'),
+                ('--quoted-at', 'yesterday', 'invalid_timestamp'),
+                ('--odds', 'NaN', 'invalid_market_or_question')]:
+            result, req = self.run_client(ASK + [field, value])
+            self.assertIsNone(req)
+            self.assertEqual(result['error'], reason)
 
     def test_question_only(self):
         for question in ('Will Bitcoin set a new all-time high next month?',
