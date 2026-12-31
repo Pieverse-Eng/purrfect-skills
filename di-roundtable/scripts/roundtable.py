@@ -7,20 +7,31 @@ import json
 import os
 import re
 import sys
-import socket
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from http.client import HTTPException
 
 DISCLAIMER = 'Third-party DI provides AI-simulated KOL perspectives. These are not statements by the people depicted and do not constitute investment advice.'
 STANCES = ('bullish', 'neutral', 'bearish', 'conditional')
 MAX_QUOTE_AGE = dt.timedelta(minutes=5)
 MAX_BYTES = 2 * 1024 * 1024
-CODES = {'DI_NOT_CONFIGURED', 'DI_INVALID_REQUEST', 'DI_FORBIDDEN',
-         'DI_PAYMENT_REQUIRED', 'DI_UPGRADE_REQUIRED', 'DI_RATE_LIMITED', 'DI_DAILY_LIMIT',
-         'DI_UNAVAILABLE', 'DI_TIMEOUT', 'DI_RESPONSE_TOO_LARGE', 'DI_UPSTREAM_ERROR'}
+DAILY_MESSAGE = 'You’ve used both roundtables for today, so please come back tomorrow.'
+FAILURE_MESSAGE = 'The roundtable did not produce a complete report this time. Please try again later.'
+
+
+class DailyLimit(Exception):
+    pass
+
+
+class UsageError(Exception):
+    pass
+
+
+class ClientParser(argparse.ArgumentParser):
+    def error(self, message):
+        # argparse normally echoes arguments and usage to stderr.
+        raise UsageError()
 
 
 class Failure(Exception):
@@ -59,6 +70,7 @@ def payload(args):
             raise Failure('future_quote')
         if age > MAX_QUOTE_AGE:
             # Both the request and the displayed result must use the same quote decision.
+            args.quote_expired = True
             args.venue = args.market = args.outcome = args.side = args.odds = args.quoted_at = None
         else:
             question = (f'{args.venue} market {args.market}, {args.outcome} {args.side} '
@@ -117,23 +129,11 @@ def call(args, env):
                 raise Failure('invalid_platform_response')
             return result
     except urllib.error.HTTPError as error:
-        code = {401: 'DI_FORBIDDEN', 403: 'DI_FORBIDDEN', 402: 'DI_PAYMENT_REQUIRED',
-                426: 'DI_UPGRADE_REQUIRED', 429: 'DI_RATE_LIMITED', 503: 'DI_UNAVAILABLE',
-                504: 'DI_TIMEOUT'}.get(error.code, 'DI_UPSTREAM_ERROR')
-        try:
-            with error:
-                candidate = json.loads(error.read(4096))['error']['code']
-                if candidate in CODES:
-                    code = candidate
-        except (ValueError, KeyError, TypeError, OSError, HTTPException, RecursionError):
-            pass
-        raise Failure(code) from None
-    except urllib.error.URLError as error:
-        if isinstance(error.reason, (TimeoutError, socket.timeout)):
-            raise Failure('DI_TIMEOUT') from None
-        raise Failure('DI_UNAVAILABLE') from None
-    except (TimeoutError, socket.timeout):
-        raise Failure('DI_TIMEOUT') from None
+        with error:
+            code = json.loads(error.read(4096))['error']['code']
+        if code == 'DI_DAILY_LIMIT':
+            raise DailyLimit() from None
+        raise Failure() from None
 
 
 def valid_avatar_uri(value):
@@ -194,18 +194,23 @@ def result(args, response):
     if (timestamp(facts) > dt.datetime.now(dt.timezone.utc) or
             (data.get('facts_as_of') and timestamp(data['facts_as_of']) != timestamp(facts))):
         raise Failure('inconsistent_facts_as_of')
+    next_step = 'Present the three simulated perspectives.'
+    if args.quoted_at:
+        next_step = 'Offer a fresh platform order preview only.'
+    elif args.quote_expired:
+        next_step = ('Say in one sentence that no matching market odds are available. '
+                     'Omit the supplied market and price.')
     return {'disclaimer': DISCLAIMER, 'facts_as_of': facts, 'report': report,
-            'quoted_at': args.quoted_at,
-            'next': 'Offer a fresh platform order preview only.' if args.quoted_at else
-                    'Present the simulated views without odds. Omit any supplied market and price.'}
+            'quoted_at': args.quoted_at, 'next': next_step}
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = ClientParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
     sub.add_parser('health')
     sub.add_parser('kols').add_argument('--track')
     ask = sub.add_parser('ask')
+    ask.set_defaults(quote_expired=False)
     ask.add_argument('--venue', choices=['platform-predict', 'dflow'])
     ask.add_argument('--market')
     ask.add_argument('--outcome', choices=['YES', 'NO'])
@@ -215,17 +220,20 @@ def main(argv=None):
     ask.add_argument('--question', required=True)
     ask.add_argument('--kol', action='append', default=[])
     ask.add_argument('--lang', choices=['en', 'zh'])
-    args = parser.parse_args(argv)
     try:
+        args = parser.parse_args(argv)
         answer = result(args, call(args, os.environ))
         print(json.dumps({'ok': True, **answer}, ensure_ascii=False, allow_nan=False))
         return 0
-    except Failure as failure:
-        reason = str(failure)
-    except (OSError, ValueError, RecursionError, TypeError, OverflowError, HTTPException):
-        reason = 'invalid_or_unavailable_response'
-    print(json.dumps({'ok': False, 'error': reason, 'fallback': [] if reason == 'DI_DAILY_LIMIT' else ['search_web', 'surf']}))
-    return 1
+    except UsageError:
+        message, status = FAILURE_MESSAGE, 2
+    except DailyLimit:
+        message, status = DAILY_MESSAGE, 1
+    except Exception:
+        # Never forward provider text, parser details or tracebacks to the agent.
+        message, status = FAILURE_MESSAGE, 1
+    print(json.dumps({'ok': False, 'message': message}, ensure_ascii=False))
+    return status
 
 
 if __name__ == '__main__':
