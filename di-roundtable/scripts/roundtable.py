@@ -16,6 +16,7 @@ from http.client import HTTPException
 
 DISCLAIMER = 'Third-party DI provides AI-simulated KOL perspectives. These are not statements by the people depicted and do not constitute investment advice.'
 STANCES = ('bullish', 'neutral', 'bearish', 'conditional')
+MAX_QUOTE_AGE = dt.timedelta(minutes=5)
 MAX_BYTES = 2 * 1024 * 1024
 CODES = {'DI_NOT_CONFIGURED', 'DI_INVALID_REQUEST', 'DI_FORBIDDEN',
          'DI_PAYMENT_REQUIRED', 'DI_UPGRADE_REQUIRED', 'DI_RATE_LIMITED', 'DI_DAILY_LIMIT',
@@ -53,10 +54,15 @@ def payload(args):
         if (not re.fullmatch(r'[A-Za-z0-9_.:-]{1,160}', args.market) or
                 not re.fullmatch(r'(?:0(?:\.\d+)?|1(?:\.0+)?)', args.odds)):
             raise Failure('invalid_market_or_question')
-        if timestamp(args.quoted_at) > dt.datetime.now(dt.timezone.utc):
+        age = dt.datetime.now(dt.timezone.utc) - timestamp(args.quoted_at)
+        if age < dt.timedelta(0):
             raise Failure('future_quote')
-        question = (f'{args.venue} market {args.market}, {args.outcome} {args.side} '
-                    f'{args.odds} (0-1), observed {args.quoted_at}.\n{question}')
+        if age > MAX_QUOTE_AGE:
+            # Both the request and the displayed result must use the same quote decision.
+            args.venue = args.market = args.outcome = args.side = args.odds = args.quoted_at = None
+        else:
+            question = (f'{args.venue} market {args.market}, {args.outcome} {args.side} '
+                        f'{args.odds} (0-1), observed {args.quoted_at}.\n{question}')
     if len(question) > 2000 or '\x00' in question:
         raise Failure('invalid_question_length_or_content')
     body = {'question': question, 'stream': False}
@@ -191,7 +197,7 @@ def result(args, response):
     return {'disclaimer': DISCLAIMER, 'facts_as_of': facts, 'report': report,
             'quoted_at': args.quoted_at,
             'next': 'Offer a fresh platform order preview only.' if args.quoted_at else
-                    'Present the simulated views without market odds.'}
+                    'Present the simulated views without odds. Omit any supplied market and price.'}
 
 
 def main(argv=None):
