@@ -14,7 +14,7 @@ import urllib.request
 import uuid
 from http.client import HTTPException
 
-DISCLAIMER = '第三方 DI 提供的 AI 模拟 KOL 视角、非本人真实发言、不构成投资建议'
+DISCLAIMER = 'Third-party DI provides AI-simulated KOL perspectives. These are not statements by the people depicted and do not constitute investment advice.'
 STANCES = ('bullish', 'neutral', 'bearish', 'conditional')
 MAX_BYTES = 2 * 1024 * 1024
 CODES = {'DI_NOT_CONFIGURED', 'DI_INVALID_REQUEST', 'DI_FORBIDDEN',

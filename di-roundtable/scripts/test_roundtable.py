@@ -65,7 +65,7 @@ class ClientTest(unittest.TestCase):
         self.assertIs(result['ok'], True)
         self.assertEqual(result['report'], V2)
         self.assertEqual(result['facts_as_of'], WHEN)
-        self.assertEqual(result['disclaimer'], '第三方 DI 提供的 AI 模拟 KOL 视角、非本人真实发言、不构成投资建议')
+        self.assertEqual(result['disclaimer'], 'Third-party DI provides AI-simulated KOL perspectives. These are not statements by the people depicted and do not constitute investment advice.')
         self.assertIn('preview', result['next'])
 
     def test_reads_and_no_redirect(self):
