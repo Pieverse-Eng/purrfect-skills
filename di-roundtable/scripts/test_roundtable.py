@@ -1,5 +1,5 @@
 """Offline contract tests. All HTTP goes through a local fake."""
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from email.message import Message
 from io import BytesIO, StringIO
 import hashlib
@@ -11,6 +11,8 @@ import uuid
 
 import roundtable as di
 
+GENERIC = {'ok': False, 'message': 'The roundtable did not produce a complete report this time. Please try again later.'}
+DAILY = {'ok': False, 'message': 'You’ve used both roundtables for today, so please come back tomorrow.'}
 INSTANCE = str(uuid.uuid4())
 ENV = {'INSTANCE_ID': INSTANCE, 'WALLET_API_TOKEN': 'fixture-' + str(uuid.uuid4()),
        'WALLET_API_URL': 'http://platform.invalid'}
@@ -34,10 +36,10 @@ class Response(BytesIO):
 
 
 class ClientTest(unittest.TestCase):
-    def run_client(self, args, reply=REPORT, env=ENV):
-        output = StringIO()
+    def run_client(self, args, reply=REPORT, env=ENV, failure_status=1):
+        output, errors = StringIO(), StringIO()
         now = di.timestamp('2026-01-01T14:05:00Z')
-        with patch.dict(di.os.environ, env, clear=True), redirect_stdout(output), \
+        with patch.dict(di.os.environ, env, clear=True), redirect_stdout(output), redirect_stderr(errors), \
                 patch.object(di.dt, 'datetime', wraps=di.dt.datetime) as clock, \
                 patch.object(di.urllib.request, 'build_opener') as build:
             clock.now.return_value = now
@@ -47,9 +49,13 @@ class ClientTest(unittest.TestCase):
             else:
                 send.return_value = Response(json.dumps(reply).encode())
             status = di.main(args)
+            self.assertEqual(errors.getvalue(), '')
             self.assertNotIn(ENV['WALLET_API_TOKEN'], output.getvalue())
             result = json.loads(output.getvalue())
-            self.assertEqual(status, 0 if result['ok'] else 1)
+            self.assertEqual(status, 0 if result['ok'] else failure_status)
+            if not result['ok']:
+                self.assertIn(result, (GENERIC, DAILY))
+                self.assertEqual(output.getvalue(), json.dumps(result, ensure_ascii=False) + '\n')
             if send.called:
                 self.assertIsInstance(build.call_args[0][1], di.NoRedirect)
                 send.assert_called_once()
@@ -69,7 +75,8 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(result['report'], V2)
         self.assertEqual(result['facts_as_of'], WHEN)
         self.assertEqual(result['disclaimer'], 'Third-party DI provides AI-simulated KOL perspectives. These are not statements by the people depicted and do not constitute investment advice.')
-        self.assertIn('preview', result['next'])
+        self.assertEqual(set(result), {'ok', 'report', 'facts_as_of', 'disclaimer', 'quoted_at', 'next'})
+        self.assertEqual(result['next'], 'Offer a fresh platform order preview only.')
         self.assertEqual(result['quoted_at'], WHEN)
 
     def test_fresh_and_exactly_five_minutes(self):
@@ -95,13 +102,13 @@ class ClientTest(unittest.TestCase):
                     self.assertNotIn(value, json.dumps(result))
 
     def test_future_and_malformed_quotes_are_rejected(self):
-        for field, value, reason in [
-                ('--quoted-at', '2026-01-01T14:05:00.000001Z', 'future_quote'),
-                ('--quoted-at', 'yesterday', 'invalid_timestamp'),
-                ('--odds', 'NaN', 'invalid_market_or_question')]:
+        for field, value in [
+                ('--quoted-at', '2026-01-01T14:05:00.000001Z'),
+                ('--quoted-at', 'yesterday'),
+                ('--odds', 'NaN')]:
             result, req = self.run_client(ASK + [field, value])
             self.assertIsNone(req)
-            self.assertEqual(result['error'], reason)
+            self.assertEqual(result, GENERIC)
 
     def test_question_only(self):
         for question in ('Will Bitcoin set a new all-time high next month?',
@@ -125,7 +132,7 @@ class ClientTest(unittest.TestCase):
             with self.subTest(args=args):
                 result, req = self.run_client(['ask', *ASK[-2:], *args])
                 self.assertIsNone(req)
-                self.assertEqual(result['error'], 'incomplete_quote')
+                self.assertEqual(result, GENERIC)
 
     def test_reads_and_no_redirect(self):
         for args, suffix in [(['health'], 'health'), (['kols', '--track', 'macro'], 'ask/kols?track=macro')]:
@@ -146,14 +153,10 @@ class ClientTest(unittest.TestCase):
     def assert_withheld(self, data):
         result, request = self.run_client(ASK, {'data': data})
         self.assertIsNotNone(request)  # run_client also asserts exactly one call
-        self.assertIs(result['ok'], False)
-        self.assertNotIn('report', result)
-        self.assertNotIn('next', result)
-        self.assertEqual(result['fallback'], ['search_web', 'surf'])
-        return result['error']
+        self.assertEqual(result, GENERIC)
 
     def assert_invalid_report(self, report):
-        self.assertEqual(self.assert_withheld(dict(REPORT['data'], report=report)), 'invalid_report')
+        self.assert_withheld(dict(REPORT['data'], report=report))
 
     def test_required_fields(self):
         self.assert_invalid_report({'conclusion': 'Fixture only'})
@@ -214,13 +217,23 @@ class ClientTest(unittest.TestCase):
             body = json.dumps({'error': {'code': code}}).encode()
             error = HTTPError('http://platform.invalid', 429, 'limited', {}, BytesIO(body))
             result, _ = self.run_client(ASK, error)
-            self.assertEqual(result['error'], code)
-            self.assertEqual(result['fallback'], [] if code == 'DI_DAILY_LIMIT' else ['search_web', 'surf'])
+            self.assertEqual(result, DAILY if code == 'DI_DAILY_LIMIT' else GENERIC)
 
     def test_never_echo_errors_or_retry(self):
+        secret = 'HTTP 503 DI_UPSTREAM_ERROR ' + ENV['WALLET_API_TOKEN']
         for status in (402, 426, 429, 503, 504):
-            secret = ENV['WALLET_API_TOKEN']
-            error = HTTPError('http://platform.invalid', status, secret, {}, BytesIO(secret.encode()))
-            result, _ = self.run_client(ASK, error)
-            self.assertEqual(result['fallback'], ['search_web', 'surf'])
-        self.assertEqual(self.run_client(ASK, TimeoutError())[0]['error'], 'DI_TIMEOUT')
+            for body in (secret.encode(), b'{"error":{"code":"DI_UPSTREAM_ERROR"}}'):
+                error = HTTPError('http://platform.invalid', status, secret, {}, BytesIO(body))
+                result, req = self.run_client(ASK, error)
+                self.assertIsNotNone(req)
+                self.assertEqual(result, GENERIC)
+        for reply in (TimeoutError(secret), {'error': secret}, [secret], RuntimeError(secret)):
+            result, req = self.run_client(ASK, reply)
+            self.assertIsNotNone(req)
+            self.assertEqual(result, GENERIC)
+
+    def test_parser_does_not_echo_arguments_or_usage(self):
+        for args in ([], ['ask'], ASK + ['--side', 'DI_UPSTREAM_ERROR']):
+            result, req = self.run_client(args, failure_status=2)
+            self.assertIsNone(req)
+            self.assertEqual(result, GENERIC)
