@@ -86,7 +86,7 @@ class ClientTest(unittest.TestCase):
                 self.assertEqual(result['quoted_at'], observed)
                 self.assertIn(f'YES ask 0.57 (0-1), observed {observed}', json.loads(req.data)['question'])
 
-    def test_expired_quote_is_equivalent_to_no_quote(self):
+    def test_expired_quote_only_changes_display_guidance(self):
         plain = ['ask', '--question', 'Will Bitcoin reach a new high next month?', '--lang', 'en']
         expected, bare = self.run_client(plain)
         for observed in ('2026-01-01T13:59:59.999999Z', '2026-01-01T08:32:00Z'):
@@ -94,9 +94,9 @@ class ClientTest(unittest.TestCase):
                 args = ASK[:-2] + ['--market', '5776147', '--quoted-at', observed] + plain[1:]
                 result, req = self.run_client(args)
                 self.assertEqual(req.data, bare.data)
-                self.assertEqual(result, expected)
+                self.assertEqual(result, dict(expected, next=result['next']))
                 self.assertIsNone(result['quoted_at'])
-                self.assertIn('without odds', result['next'])
+                self.assertIn('one sentence that no matching market odds are available', result['next'])
                 for value in ('5776147', '0.57', observed):
                     self.assertNotIn(value, req.data.decode())
                     self.assertNotIn(value, json.dumps(result))
@@ -123,7 +123,7 @@ class ClientTest(unittest.TestCase):
                 self.assertEqual(result['report'], V2)
                 self.assertEqual(result['facts_as_of'], WHEN)
                 self.assertEqual(result['disclaimer'], di.DISCLAIMER)
-                self.assertNotIn('preview', result['next'])
+                self.assertEqual(result['next'], 'Present the three simulated perspectives.')
 
     def test_partial_quotes_never_call_platform(self):
         pairs = list(zip(ASK[1:-2:2], ASK[2:-2:2]))

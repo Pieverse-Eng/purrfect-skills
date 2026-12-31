@@ -70,6 +70,7 @@ def payload(args):
             raise Failure('future_quote')
         if age > MAX_QUOTE_AGE:
             # Both the request and the displayed result must use the same quote decision.
+            args.quote_expired = True
             args.venue = args.market = args.outcome = args.side = args.odds = args.quoted_at = None
         else:
             question = (f'{args.venue} market {args.market}, {args.outcome} {args.side} '
@@ -193,10 +194,14 @@ def result(args, response):
     if (timestamp(facts) > dt.datetime.now(dt.timezone.utc) or
             (data.get('facts_as_of') and timestamp(data['facts_as_of']) != timestamp(facts))):
         raise Failure('inconsistent_facts_as_of')
+    next_step = 'Present the three simulated perspectives.'
+    if args.quoted_at:
+        next_step = 'Offer a fresh platform order preview only.'
+    elif args.quote_expired:
+        next_step = ('Say in one sentence that no matching market odds are available. '
+                     'Omit the supplied market and price.')
     return {'disclaimer': DISCLAIMER, 'facts_as_of': facts, 'report': report,
-            'quoted_at': args.quoted_at,
-            'next': 'Offer a fresh platform order preview only.' if args.quoted_at else
-                    'Present the simulated views without odds. Omit any supplied market and price.'}
+            'quoted_at': args.quoted_at, 'next': next_step}
 
 
 def main(argv=None):
@@ -205,6 +210,7 @@ def main(argv=None):
     sub.add_parser('health')
     sub.add_parser('kols').add_argument('--track')
     ask = sub.add_parser('ask')
+    ask.set_defaults(quote_expired=False)
     ask.add_argument('--venue', choices=['platform-predict', 'dflow'])
     ask.add_argument('--market')
     ask.add_argument('--outcome', choices=['YES', 'NO'])
